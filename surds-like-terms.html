@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Adding and Subtracting Surds Generator</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            margin-top: 50px;
+        }
+
+        #title {
+            font-size: 40px;
+        }
+
+        #difficultyLabel {
+            font-size: 24px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        #question {
+            font-size: 48px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        #answer {
+            font-size: 40px;
+            margin-top: 40px;
+            min-height: 60px;
+        }
+
+        button {
+            font-size: 22px;
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 id="title">Add or subtract the surds</h1>
+
+    <div id="difficultyLabel">
+        Difficulty: Easy
+    </div>
+
+    <p id="question"></p>
+
+    <button onclick="showAnswer()">
+        Reveal Answer
+    </button>
+
+    <button onclick="generateQuestion()">
+        New Question
+    </button>
+
+    <button onclick="changeDifficulty()">
+        Change Difficulty
+    </button>
+
+    <p id="answer"></p>
+
+    <script>
+
+        let currentAnswer = "";
+
+        let difficultyIndex = 0;
+
+        const difficulties = [
+            "Easy",
+            "Intermediate",
+            "Mixed"
+        ];
+
+        function randomChoice(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function surdString(coefficient, surd) {
+
+            if (coefficient === 0) {
+                return "0";
+            }
+
+            if (surd === 1) {
+                return coefficient.toString();
+            }
+
+            if (coefficient === 1) {
+                return `\\sqrt{${surd}}`;
+            }
+
+            if (coefficient === -1) {
+                return `-\\sqrt{${surd}}`;
+            }
+
+            return `${coefficient}\\sqrt{${surd}}`;
+        }
+
+        function generateQuestion() {
+
+            let type;
+
+            if (difficulties[difficultyIndex] === "Easy") {
+
+                type = "alreadyLike";
+
+            } else if (difficulties[difficultyIndex] === "Intermediate") {
+
+                type = "simplifyFirst";
+
+            } else {
+
+                const types = [
+                    "alreadyLike",
+                    "simplifyFirst",
+                    "notLike"
+                ];
+
+                type = randomChoice(types);
+            }
+
+            let questionText;
+            let answerText;
+
+            const operation =
+                Math.random() < 0.5 ? "+" : "-";
+
+            if (type === "alreadyLike") {
+
+                const surd =
+                    randomChoice([
+                        2, 3, 5, 6, 7,
+                        10, 11, 13
+                    ]);
+
+                const coeff1 =
+                    Math.floor(Math.random() * 10) + 1;
+
+                const coeff2 =
+                    Math.floor(Math.random() * 10) + 1;
+
+                const answerCoefficient =
+                    operation === "+"
+                        ? coeff1 + coeff2
+                        : coeff1 - coeff2;
+
+                questionText =
+                    `\\(${surdString(coeff1, surd)} ${operation} ${surdString(coeff2, surd)}\\)`;
+
+                answerText =
+                    surdString(answerCoefficient, surd);
+            }
+
+            else if (type === "simplifyFirst") {
+
+                const baseSurd =
+                    randomChoice([
+                        2, 3, 5, 6, 7,
+                        10, 11
+                    ]);
+
+                const square1 =
+                    randomChoice([
+                        4, 9, 16, 25
+                    ]);
+
+                const square2 =
+                    randomChoice([
+                        4, 9, 16, 25
+                    ]);
+
+                const outside1 =
+                    Math.sqrt(square1);
+
+                const outside2 =
+                    Math.sqrt(square2);
+
+                const coeff1 =
+                    Math.floor(Math.random() * 5) + 1;
+
+                const coeff2 =
+                    Math.floor(Math.random() * 5) + 1;
+
+                const radicand1 =
+                    baseSurd * square1;
+
+                const radicand2 =
+                    baseSurd * square2;
+
+                const answerCoefficient =
+                    operation === "+"
+                        ? coeff1 * outside1 + coeff2 * outside2
+                        : coeff1 * outside1 - coeff2 * outside2;
+
+                questionText =
+                    `\\(${coeff1}\\sqrt{${radicand1}} ${operation} ${coeff2}\\sqrt{${radicand2}}\\)`;
+
+                answerText =
+                    surdString(answerCoefficient, baseSurd);
+            }
+
+            else {
+
+                const surd1 =
+                    randomChoice([
+                        2, 3, 5, 6, 7
+                    ]);
+
+                let surd2 =
+                    randomChoice([
+                        10, 11, 13, 14, 15
+                    ]);
+
+                while (surd1 === surd2) {
+                    surd2 =
+                        randomChoice([
+                            10, 11, 13, 14, 15
+                        ]);
+                }
+
+                const coeff1 =
+                    Math.floor(Math.random() * 8) + 1;
+
+                const coeff2 =
+                    Math.floor(Math.random() * 8) + 1;
+
+                questionText =
+                    `\\(${surdString(coeff1, surd1)} ${operation} ${surdString(coeff2, surd2)}\\)`;
+
+                if (operation === "+") {
+
+                    answerText =
+                        `${surdString(coeff1, surd1)} + ${surdString(coeff2, surd2)}`;
+
+                } else {
+
+                    answerText =
+                        `${surdString(coeff1, surd1)} - ${surdString(coeff2, surd2)}`;
+                }
+            }
+
+            document.getElementById("question").innerHTML =
+                questionText;
+
+            currentAnswer =
+                `\\(${answerText}\\)`;
+
+            document.getElementById("answer").innerHTML =
+                "";
+
+            MathJax.typeset();
+        }
+
+        function showAnswer() {
+
+            document.getElementById("answer").innerHTML =
+                currentAnswer;
+
+            MathJax.typeset();
+        }
+
+        function changeDifficulty() {
+
+            difficultyIndex++;
+
+            if (difficultyIndex >= difficulties.length) {
+                difficultyIndex = 0;
+            }
+
+            document.getElementById("difficultyLabel").innerHTML =
+                "Difficulty: " + difficulties[difficultyIndex];
+
+            generateQuestion();
+        }
+
+        generateQuestion();
+
+    </script>
+
+</body>
+
+</html>

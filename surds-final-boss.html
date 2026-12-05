@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Surds Mastery</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            margin-top: 40px;
+        }
+
+        #title {
+            font-size: 40px;
+        }
+
+        #subtitle {
+            font-size: 22px;
+            color: #444;
+            margin-bottom: 30px;
+        }
+
+        #question {
+            font-size: 42px;
+            margin: 40px auto;
+            min-height: 140px;
+            max-width: 1000px;
+        }
+
+        #answer {
+            font-size: 36px;
+            margin-top: 30px;
+            min-height: 80px;
+        }
+
+        button {
+            font-size: 22px;
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 id="title">Surds Mastery</h1>
+
+    <div id="question"></div>
+
+    <button onclick="showAnswer()">
+        Reveal Answer
+    </button>
+
+    <button onclick="newQuestion()">
+        New Question
+    </button>
+
+    <div id="answer"></div>
+
+    <script>
+
+        let currentQuestion = 0;
+        let currentAnswer = "";
+
+        const questions = [
+
+            [
+                "\\[\\left(\\frac{\\sqrt{48}+\\sqrt3}{\\sqrt3}\\right)^2\\]",
+                "\\[25\\]"
+            ],
+
+            [
+                "\\[\\sqrt{(\\sqrt{12}+\\sqrt3)^2}\\]",
+                "\\[3\\sqrt3\\]"
+            ],
+
+            [
+                "\\[\\sqrt{(\\sqrt{27}-\\sqrt3)^2+(\\sqrt8)^2}\\]",
+                "\\[2\\sqrt5\\]"
+            ],
+
+            [
+                "\\[\\frac{\\sqrt{75}-\\sqrt{12}}{\\sqrt3}\\]",
+                "\\[3\\]"
+            ],
+
+            [
+                "\\[\\left(\\frac{\\sqrt{72}}{\\sqrt2}-\\sqrt8\\right)^2\\]",
+                "\\[16\\]"
+            ],
+
+            [
+                "\\[\\sqrt{(2\\sqrt3-\\sqrt{12})^2+\\left(\\frac{\\sqrt{50}}{\\sqrt2}\\right)^2}\\]",
+                "\\[5\\]"
+            ],
+
+            [
+                "\\[\\frac{\\sqrt{12}+\\sqrt{27}}{\\sqrt3}+\\frac{\\sqrt{20}}{\\sqrt5}\\]",
+                "\\[9\\]"
+            ],
+
+            [
+                "\\[\\left(\\sqrt{50}-\\sqrt8\\right)\\div\\sqrt2\\]",
+                "\\[3\\]"
+            ],
+
+            [
+                "\\[(\\sqrt{18}+\\sqrt8)^2\\]",
+                "\\[98\\]"
+            ],
+
+            [
+                "\\[\\frac{1}{\\sqrt5+\\sqrt2}+\\frac{1}{\\sqrt5-\\sqrt2}\\]",
+                "\\[\\frac{2\\sqrt5}{3}\\]"
+            ],
+
+            [
+                "\\[\\left(\\frac{\\sqrt{27}+\\sqrt{12}}{\\sqrt3}\\right)\\left(\\frac{\\sqrt{50}-\\sqrt8}{\\sqrt2}\\right)\\]",
+                "\\[15\\]"
+            ],
+
+            [
+                "\\[\\sqrt{\\left(\\frac{\\sqrt{48}}{\\sqrt3}\\right)^2+\\left(\\frac{\\sqrt{75}}{\\sqrt3}\\right)^2}\\]",
+                "\\[\\sqrt{41}\\]"
+            ],
+
+            [
+                "\\[2^{1/2}\\times50^{1/2}\\]",
+                "\\[10\\]"
+            ],
+
+            [
+                "\\[\\frac{72^{1/2}}{2^{1/2}}\\]",
+                "\\[6\\]"
+            ],
+
+            [
+                "\\[3(8)^{1/2}-2(18)^{1/2}\\]",
+                "\\[0\\]"
+            ],
+
+            [
+                "\\[(12)^{1/2}(27)^{1/2}\\]",
+                "\\[18\\]"
+            ],
+
+            [
+                "\\[\\left(\\frac{\\sqrt8+\\sqrt2}{\\sqrt2}\\right)^2\\]",
+                "\\[9\\]"
+            ],
+
+            [
+                "\\[\\sqrt{(\\sqrt{20}-\\sqrt5)^2}\\]",
+                "\\[\\sqrt5\\]"
+            ],
+
+            [
+                "\\[\\frac{\\sqrt{45}}{\\sqrt5}+\\frac{\\sqrt{80}}{\\sqrt5}\\]",
+                "\\[7\\]"
+            ],
+
+            [
+                "\\[\\frac{2}{\\sqrt8}+\\frac{\\sqrt{18}}{\\sqrt2}\\]",
+                "\\[3+\\frac{\\sqrt2}{2}\\]"
+            ],
+
+            [
+                "\\[\\frac{\\sqrt{72}-\\sqrt8}{\\sqrt2}\\]",
+                "\\[4\\]"
+            ],
+
+            [
+                "\\[\\frac{\\sqrt{27}+\\sqrt{75}}{\\sqrt3}\\]",
+                "\\[8\\]"
+            ],
+
+            [
+                "\\[\\left(\\frac{\\sqrt{50}}{\\sqrt2}-\\frac{\\sqrt{18}}{\\sqrt2}\\right)^2\\]",
+                "\\[4\\]"
+            ],
+
+            [
+                "\\[\\frac{3}{\\sqrt5+\\sqrt2}+\\frac{3}{\\sqrt5-\\sqrt2}\\]",
+                "\\[2\\sqrt5\\]"
+            ],
+
+            [
+                "\\[\\sqrt{\\left(\\frac{\\sqrt{32}}{\\sqrt2}\\right)^2+\\left(\\frac{\\sqrt{18}}{\\sqrt2}\\right)^2}\\]",
+                "\\[5\\]"
+            ],
+
+            [
+                "\\[\\frac{\\sqrt{48}+\\sqrt{75}-\\sqrt3}{\\sqrt3}\\]",
+                "\\[10\\]"
+            ]
+
+        ];
+
+        function newQuestion() {
+
+            currentQuestion =
+                Math.floor(Math.random() * questions.length);
+
+            document.getElementById("question").innerHTML =
+                questions[currentQuestion][0];
+
+            currentAnswer =
+                questions[currentQuestion][1];
+
+            document.getElementById("answer").innerHTML = "";
+
+            MathJax.typeset();
+        }
+
+        function showAnswer() {
+
+            document.getElementById("answer").innerHTML =
+                currentAnswer;
+
+            MathJax.typeset();
+        }
+
+        newQuestion();
+
+    </script>
+
+</body>
+
+</html>

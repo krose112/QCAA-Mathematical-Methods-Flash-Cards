@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Multiplying and Simplifying Surds</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            margin-top: 50px;
+        }
+
+        #title {
+            font-size: 40px;
+        }
+
+        #difficultyLabel {
+            font-size: 24px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        #question {
+            font-size: 48px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        #answer {
+            font-size: 40px;
+            margin-top: 40px;
+            min-height: 60px;
+        }
+
+        button {
+            font-size: 22px;
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 id="title">Multiply and simplify the surds</h1>
+
+    <div id="difficultyLabel">
+        Difficulty: Easy
+    </div>
+
+    <p id="question"></p>
+
+    <button onclick="showAnswer()">
+        Reveal Answer
+    </button>
+
+    <button onclick="generateQuestion()">
+        New Question
+    </button>
+
+    <button onclick="changeDifficulty()">
+        Change Difficulty
+    </button>
+
+    <p id="answer"></p>
+
+    <script>
+
+        let currentAnswer = "";
+
+        let difficultyIndex = 0;
+
+        const difficulties = [
+            "Easy",
+            "Intermediate",
+            "Mixed"
+        ];
+
+        function randomChoice(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function simplifySurd(n) {
+
+            let largestSquareFactor = 1;
+
+            for (let i = 2; i * i <= n; i++) {
+
+                const square = i * i;
+
+                if (n % square === 0) {
+                    largestSquareFactor = square;
+                }
+            }
+
+            const outside = Math.sqrt(largestSquareFactor);
+            const inside = n / largestSquareFactor;
+
+            return {
+                outside: outside,
+                inside: inside
+            };
+        }
+
+        function generateQuestion() {
+
+            let coefficient1;
+            let coefficient2;
+
+            let surd1;
+            let surd2;
+
+            if (difficulties[difficultyIndex] === "Easy") {
+
+                coefficient1 = 1;
+                coefficient2 = 1;
+
+                const surds = [
+                    2, 3, 5, 6, 7, 8, 10, 12
+                ];
+
+                surd1 = randomChoice(surds);
+                surd2 = randomChoice(surds);
+            }
+
+            else if (difficulties[difficultyIndex] === "Intermediate") {
+
+                coefficient1 =
+                    Math.floor(Math.random() * 5) + 1;
+
+                coefficient2 =
+                    Math.floor(Math.random() * 5) + 1;
+
+                const surds = [
+                    2, 3, 5, 6, 7, 8,
+                    10, 11, 12, 13,
+                    14, 15, 18, 20,
+                    21, 24
+                ];
+
+                surd1 = randomChoice(surds);
+                surd2 = randomChoice(surds);
+            }
+
+            else {
+
+                coefficient1 =
+                    Math.floor(Math.random() * 8) + 1;
+
+                coefficient2 =
+                    Math.floor(Math.random() * 8) + 1;
+
+                const surds = [
+                    2, 3, 5, 6, 7, 8,
+                    10, 11, 12, 13, 14, 15,
+                    18, 20, 21, 24,
+                    27, 28, 30, 35,
+                    40, 45
+                ];
+
+                surd1 = randomChoice(surds);
+                surd2 = randomChoice(surds);
+            }
+
+            const coefficientProduct =
+                coefficient1 * coefficient2;
+
+            const surdProduct =
+                surd1 * surd2;
+
+            const simplified =
+                simplifySurd(surdProduct);
+
+            const outsideCoefficient =
+                coefficientProduct *
+                simplified.outside;
+
+            let answer;
+
+            if (simplified.inside === 1) {
+
+                answer =
+                    `${outsideCoefficient}`;
+            }
+
+            else if (outsideCoefficient === 1) {
+
+                answer =
+                    `\\sqrt{${simplified.inside}}`;
+            }
+
+            else {
+
+                answer =
+                    `${outsideCoefficient}\\sqrt{${simplified.inside}}`;
+            }
+
+            let questionText;
+
+            if (
+                coefficient1 === 1 &&
+                coefficient2 === 1
+            ) {
+
+                questionText =
+                    `\\(\\sqrt{${surd1}}\\times\\sqrt{${surd2}}\\)`;
+            }
+
+            else if (coefficient1 === 1) {
+
+                questionText =
+                    `\\(\\sqrt{${surd1}}\\times ${coefficient2}\\sqrt{${surd2}}\\)`;
+            }
+
+            else if (coefficient2 === 1) {
+
+                questionText =
+                    `\\(${coefficient1}\\sqrt{${surd1}}\\times\\sqrt{${surd2}}\\)`;
+            }
+
+            else {
+
+                questionText =
+                    `\\(${coefficient1}\\sqrt{${surd1}}\\times ${coefficient2}\\sqrt{${surd2}}\\)`;
+            }
+
+            document.getElementById("question").innerHTML =
+                questionText;
+
+            currentAnswer =
+                `\\(${answer}\\)`;
+
+            document.getElementById("answer").innerHTML =
+                "";
+
+            MathJax.typeset();
+        }
+
+        function showAnswer() {
+
+            document.getElementById("answer").innerHTML =
+                currentAnswer;
+
+            MathJax.typeset();
+        }
+
+        function changeDifficulty() {
+
+            difficultyIndex++;
+
+            if (difficultyIndex >= difficulties.length) {
+                difficultyIndex = 0;
+            }
+
+            document.getElementById("difficultyLabel").innerHTML =
+                "Difficulty: " + difficulties[difficultyIndex];
+
+            generateQuestion();
+        }
+
+        generateQuestion();
+
+    </script>
+
+</body>
+
+</html>

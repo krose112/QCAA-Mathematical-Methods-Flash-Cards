@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Rationalising Denominators Generator</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            margin-top: 50px;
+        }
+
+        #title {
+            font-size: 40px;
+        }
+
+        #difficultyLabel {
+            font-size: 24px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        #question {
+            font-size: 48px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        #answer {
+            font-size: 40px;
+            margin-top: 40px;
+            min-height: 60px;
+        }
+
+        button {
+            font-size: 22px;
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 id="title">Rationalise the denominator</h1>
+
+    <div id="difficultyLabel">
+        Difficulty: Easy
+    </div>
+
+    <p id="question"></p>
+
+    <button onclick="showAnswer()">
+        Reveal Answer
+    </button>
+
+    <button onclick="generateQuestion()">
+        New Question
+    </button>
+
+    <button onclick="changeDifficulty()">
+        Change Difficulty
+    </button>
+
+    <p id="answer"></p>
+
+    <script>
+
+        let currentAnswer = "";
+        let difficultyIndex = 0;
+
+        const difficulties = [
+            "Easy",
+            "Intermediate",
+            "Mixed"
+        ];
+
+        function randomChoice(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function gcd(a, b) {
+            while (b !== 0) {
+                let temp = b;
+                b = a % b;
+                a = temp;
+            }
+            return Math.abs(a);
+        }
+
+        function generateQuestion() {
+
+            let questionText = "";
+            let answerText = "";
+
+            const surds = [2, 3, 5, 6, 7, 8, 10, 11, 12, 15];
+
+            /* EASY */
+
+            if (difficulties[difficultyIndex] === "Easy") {
+
+                const surd = randomChoice(surds);
+                const denominatorCoefficient =
+                    Math.floor(Math.random() * 4) + 1;
+
+                const useBracket =
+                    Math.random() < 0.5;
+
+                if (useBracket) {
+
+                    const coefficient =
+                        Math.floor(Math.random() * 4) + 1;
+
+                    const innerSurd =
+                        randomChoice([2, 3, 5, 6, 7]);
+
+                    const constant =
+                        Math.floor(Math.random() * 5) + 1;
+
+                    const sign =
+                        Math.random() < 0.5 ? "+" : "-";
+
+                    const denominatorText =
+                        denominatorCoefficient === 1
+                            ? `\\sqrt{${surd}}`
+                            : `${denominatorCoefficient}\\sqrt{${surd}}`;
+
+                    const firstTerm =
+                        coefficient === 1
+                            ? `\\sqrt{${innerSurd}}`
+                            : `${coefficient}\\sqrt{${innerSurd}}`;
+
+                    questionText =
+                        `\\(\\frac{${firstTerm} ${sign} ${constant}}{${denominatorText}}\\)`;
+
+                    const expandedSurd =
+                        coefficient === 1
+                            ? `\\sqrt{${innerSurd * surd}}`
+                            : `${coefficient}\\sqrt{${innerSurd * surd}}`;
+
+                    const expandedNumerator =
+                        `${expandedSurd} ${sign} ${constant}\\sqrt{${surd}}`;
+
+                    answerText =
+                        `\\frac{${expandedNumerator}}${'{' + denominatorCoefficient * surd + '}'}`;
+
+                } else {
+
+                    const numerator =
+                        Math.floor(Math.random() * 12) + 1;
+
+                    const denominatorText =
+                        denominatorCoefficient === 1
+                            ? `\\sqrt{${surd}}`
+                            : `${denominatorCoefficient}\\sqrt{${surd}}`;
+
+                    const top =
+                        numerator === 1
+                            ? `\\sqrt{${surd}}`
+                            : `${numerator}\\sqrt{${surd}}`;
+
+                    const bottom =
+                        denominatorCoefficient * surd;
+
+                    const common =
+                        gcd(numerator, bottom);
+
+                    const finalTopCoeff =
+                        numerator / common;
+
+                    const finalBottom =
+                        bottom / common;
+
+                    let finalTop;
+
+                    if (finalTopCoeff === 1) {
+                        finalTop = `\\sqrt{${surd}}`;
+                    } else {
+                        finalTop = `${finalTopCoeff}\\sqrt{${surd}}`;
+                    }
+
+                    if (finalBottom === 1) {
+                        answerText = finalTop;
+                    } else {
+                        answerText =
+                            `\\frac{${finalTop}}{${finalBottom}}`;
+                    }
+
+                    questionText =
+                        `\\(\\frac{${numerator}}{${denominatorText}}\\)`;
+                }
+            }
+
+            /* INTERMEDIATE + MIXED */
+
+            else {
+
+                const type = randomChoice([
+                    "integerSurd",
+                    "surdSurd"
+                ]);
+
+                const numerator =
+                    Math.floor(Math.random() * 8) + 1;
+
+                if (type === "integerSurd") {
+
+                    const integer =
+                        Math.floor(Math.random() * 5) + 1;
+
+                    const surd =
+                        randomChoice(surds);
+
+                    const sign =
+                        Math.random() < 0.5 ? "+" : "-";
+
+                    const conjugate =
+                        sign === "+" ? "-" : "+";
+
+                    const denominatorValue =
+                        integer * integer - surd;
+
+                    questionText =
+                        `\\(\\frac{${numerator}}{${integer} ${sign} \\sqrt{${surd}}}\\)`;
+
+                    let numeratorPart;
+
+                    if (numerator === 1) {
+
+                        numeratorPart =
+                            `${integer} ${conjugate} \\sqrt{${surd}}`;
+
+                    } else {
+
+                        numeratorPart =
+                            `${numerator}(${integer} ${conjugate} \\sqrt{${surd}})`;
+                    }
+
+                    if (denominatorValue < 0) {
+
+                        answerText =
+                            `-\\frac{${numeratorPart}}{${Math.abs(denominatorValue)}}`;
+
+                    } else {
+
+                        answerText =
+                            `\\frac{${numeratorPart}}{${denominatorValue}}`;
+                    }
+
+                } else {
+
+                    let surdA = randomChoice(surds);
+                    let surdB = randomChoice(surds);
+
+                    while (surdA === surdB) {
+                        surdB = randomChoice(surds);
+                    }
+
+                    const sign =
+                        Math.random() < 0.5 ? "+" : "-";
+
+                    const conjugate =
+                        sign === "+" ? "-" : "+";
+
+                    const denominatorValue =
+                        surdA - surdB;
+
+                    questionText =
+                        `\\(\\frac{${numerator}}{\\sqrt{${surdA}} ${sign} \\sqrt{${surdB}}}\\)`;
+
+                    let numeratorPart;
+
+                    if (numerator === 1) {
+
+                        numeratorPart =
+                            `\\sqrt{${surdA}} ${conjugate} \\sqrt{${surdB}}`;
+
+                    } else {
+
+                        numeratorPart =
+                            `${numerator}(\\sqrt{${surdA}} ${conjugate} \\sqrt{${surdB}})`;
+                    }
+
+                    if (denominatorValue < 0) {
+
+                        answerText =
+                            `-\\frac{${numeratorPart}}{${Math.abs(denominatorValue)}}`;
+
+                    } else {
+
+                        answerText =
+                            `\\frac{${numeratorPart}}{${denominatorValue}}`;
+                    }
+                }
+            }
+
+            document.getElementById("question").innerHTML =
+                questionText;
+
+            currentAnswer =
+                `\\(${answerText}\\)`;
+
+            document.getElementById("answer").innerHTML =
+                "";
+
+            MathJax.typeset();
+        }
+
+        function showAnswer() {
+
+            document.getElementById("answer").innerHTML =
+                currentAnswer;
+
+            MathJax.typeset();
+        }
+
+        function changeDifficulty() {
+
+            difficultyIndex++;
+
+            if (difficultyIndex >= difficulties.length) {
+                difficultyIndex = 0;
+            }
+
+            document.getElementById("difficultyLabel").innerHTML =
+                "Difficulty: " + difficulties[difficultyIndex];
+
+            generateQuestion();
+        }
+
+        generateQuestion();
+
+    </script>
+
+</body>
+
+</html>

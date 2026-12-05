@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Dividing Surds Generator</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            margin-top: 50px;
+        }
+
+        #title {
+            font-size: 40px;
+        }
+
+        #difficultyLabel {
+            font-size: 24px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        #question {
+            font-size: 48px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        #answer {
+            font-size: 40px;
+            margin-top: 40px;
+            min-height: 60px;
+        }
+
+        button {
+            font-size: 22px;
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 id="title">Divide and simplify the surds</h1>
+
+    <div id="difficultyLabel">
+        Difficulty: Easy
+    </div>
+
+    <p id="question"></p>
+
+    <button onclick="showAnswer()">
+        Reveal Answer
+    </button>
+
+    <button onclick="generateQuestion()">
+        New Question
+    </button>
+
+    <button onclick="changeDifficulty()">
+        Change Difficulty
+    </button>
+
+    <p id="answer"></p>
+
+    <script>
+
+        let currentAnswer = "";
+
+        let difficultyIndex = 0;
+
+        const difficulties = [
+            "Easy",
+            "Intermediate",
+            "Mixed"
+        ];
+
+        function randomChoice(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function generateQuestion() {
+
+            let answerCoefficient;
+            let answerSurd;
+
+            let numeratorCoefficient;
+            let denominatorCoefficient;
+
+            let commonSurdFactor;
+
+            if (difficulties[difficultyIndex] === "Easy") {
+
+                answerCoefficient =
+                    Math.floor(Math.random() * 5) + 1;
+
+                answerSurd =
+                    randomChoice([
+                        2, 3, 5, 6, 7
+                    ]);
+
+                commonSurdFactor =
+                    randomChoice([
+                        2, 3, 5, 7
+                    ]);
+
+                numeratorCoefficient =
+                    answerCoefficient;
+
+                denominatorCoefficient = 1;
+            }
+
+            else if (difficulties[difficultyIndex] === "Intermediate") {
+
+                answerCoefficient =
+                    Math.floor(Math.random() * 8) + 1;
+
+                answerSurd =
+                    randomChoice([
+                        2, 3, 5, 6, 7,
+                        10, 11, 13
+                    ]);
+
+                commonSurdFactor =
+                    randomChoice([
+                        2, 3, 5, 7,
+                        10, 11
+                    ]);
+
+                denominatorCoefficient =
+                    Math.floor(Math.random() * 4) + 1;
+
+                numeratorCoefficient =
+                    answerCoefficient *
+                    denominatorCoefficient;
+            }
+
+            else {
+
+                answerCoefficient =
+                    Math.floor(Math.random() * 12) + 1;
+
+                answerSurd =
+                    randomChoice([
+                        2, 3, 5, 6, 7,
+                        10, 11, 13,
+                        14, 15, 17, 19
+                    ]);
+
+                commonSurdFactor =
+                    randomChoice([
+                        2, 3, 5, 7,
+                        10, 11, 13, 14
+                    ]);
+
+                denominatorCoefficient =
+                    Math.floor(Math.random() * 6) + 1;
+
+                numeratorCoefficient =
+                    answerCoefficient *
+                    denominatorCoefficient;
+            }
+
+            const numeratorRadicand =
+                answerSurd * commonSurdFactor;
+
+            const denominatorRadicand =
+                commonSurdFactor;
+
+            let answer;
+
+            if (answerCoefficient === 1) {
+
+                answer =
+                    `\\sqrt{${answerSurd}}`;
+
+            } else {
+
+                answer =
+                    `${answerCoefficient}\\sqrt{${answerSurd}}`;
+            }
+
+            let numeratorText;
+
+            if (numeratorCoefficient === 1) {
+
+                numeratorText =
+                    `\\sqrt{${numeratorRadicand}}`;
+
+            } else {
+
+                numeratorText =
+                    `${numeratorCoefficient}\\sqrt{${numeratorRadicand}}`;
+            }
+
+            let denominatorText;
+
+            if (denominatorCoefficient === 1) {
+
+                denominatorText =
+                    `\\sqrt{${denominatorRadicand}}`;
+
+            } else {
+
+                denominatorText =
+                    `${denominatorCoefficient}\\sqrt{${denominatorRadicand}}`;
+            }
+
+            document.getElementById("question").innerHTML =
+                `\\(\\frac{${numeratorText}}{${denominatorText}}\\)`;
+
+            currentAnswer =
+                `\\(${answer}\\)`;
+
+            document.getElementById("answer").innerHTML =
+                "";
+
+            MathJax.typeset();
+        }
+
+        function showAnswer() {
+
+            document.getElementById("answer").innerHTML =
+                currentAnswer;
+
+            MathJax.typeset();
+        }
+
+        function changeDifficulty() {
+
+            difficultyIndex++;
+
+            if (difficultyIndex >= difficulties.length) {
+                difficultyIndex = 0;
+            }
+
+            document.getElementById("difficultyLabel").innerHTML =
+                "Difficulty: " + difficulties[difficultyIndex];
+
+            generateQuestion();
+        }
+
+        generateQuestion();
+
+    </script>
+
+</body>
+
+</html>
