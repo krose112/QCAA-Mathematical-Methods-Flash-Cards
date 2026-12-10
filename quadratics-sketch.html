@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sketching Quadratics Generator</title>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+body{text-align:center;font-family:Arial,Helvetica,sans-serif;margin:50px 20px 0;color:#222}
+#title{font-size:40px}#difficultyLabel{font-size:24px;margin:20px}
+#question{font-size:38px;margin:40px auto;min-height:90px;max-width:1100px}
+.instruction{font-size:.78em;margin-bottom:10px}.function{display:block}
+#answer{font-size:22px;margin:35px auto;min-height:100px;max-width:1000px;line-height:1.5}
+#graph{width:100%;max-width:850px;margin:15px auto 0}#graph svg{width:100%;height:auto;display:block}
+button{font-size:22px;padding:10px 20px;margin:10px;cursor:pointer}
+@media(max-width:600px){body{margin:28px 10px 0}#title{font-size:30px}#question{font-size:27px;margin:28px 5px}#answer{font-size:18px;margin:25px 5px}button{font-size:18px;padding:9px 12px}}
+</style></head><body>
+<h1 id="title">Sketching Quadratics</h1><div id="difficultyLabel">Difficulty: Easy</div><p id="question"></p>
+<button onclick="showAnswer()">Reveal Answer</button><button onclick="generateQuestion()">New Question</button><button onclick="changeDifficulty()">Change Difficulty</button><div id="answer"></div>
+<script>
+let currentQuestion=null,difficultyIndex=0;
+const difficulties=['Easy','Intermediate','Mixed'];
+function r(a){return a[Math.floor(Math.random()*a.length)];}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t;}return a||1;}
+function rational(n){const d=1000000,nn=Math.round(n*d),g=gcd(nn,d),a=nn/g,b=d/g;return b===1?String(a):'\\frac{'+a+'}{'+b+'}';}
+function signed(n){return n<0?' - '+Math.abs(n):' + '+n;}
+function coefficient(n,term){if(n===0)return '';let m=Math.abs(n),v=term?(m===1?term:m+term):String(m);return (n<0?'-':'')+v;}
+function standardForm(A,B,C){let out=coefficient(A,'x^2');if(B)out+=(out?(B<0?' - ':' + '):(B<0?'-':''))+(Math.abs(B)===1?'x':Math.abs(B)+'x');if(C)out+=(out?(C<0?' - ':' + '):(C<0?'-':''))+Math.abs(C);return out||'0';}
+function vertexForm(A,h,k){return (A===1?'':A===-1?'-':A)+'(x'+(h<0?' + '+Math.abs(h):h>0?' - '+h:'')+')^2'+(k?signed(k):'');}
+function rootFactor(p){return '(x'+(p<0?' + '+Math.abs(p):' - '+p)+')';}
+function rootForm(A,p,q){return (A===1?'':A===-1?'-':A)+rootFactor(p)+rootFactor(q);}
+function point(x,y){return '('+rational(x)+', '+rational(y)+')';}
+function graphNumber(n){return String(Number(n.toFixed(3)));}
+function buildQuestion(form){const {A,h,k,p,q}=form;const B=-2*A*h,C=A*h*h+k;let expression;if(form.type==='vertex')expression='y='+vertexForm(A,h,k);else if(form.type==='root')expression='y='+rootForm(A,p,q);else expression='y='+standardForm(A,B,C);return {expression,A,B,C,h,k,p,q};}
+function generateData(){const A=r([-3,-2,-1,1,2,3]);if(difficultyIndex===0){const h=r([-4,-3,-2,-1,1,2,3,4]),d=r([1,2,3,4]);const k=-A*d*d;return buildQuestion({type:'vertex',A,h,k});}if(difficultyIndex===1){let p=r([-5,-4,-3,-2,-1,1,2,3,4,5]);let q=Math.random()<0.18?p:r([-5,-4,-3,-2,-1,1,2,3,4,5]);const h=(p+q)/2,k=-A*(p-q)*(p-q)/4;return buildQuestion({type:'root',A,h,k,p,q});}const type=r(['standard','vertex','root']);if(type==='vertex'){const h=r([-4,-3,-2,-1,1,2,3,4]),d=r([1,2,3,4]);const k=-A*d*d;return buildQuestion({type,A,h,k});}if(type==='root'){let p=r([-5,-4,-3,-2,-1,1,2,3,4,5]);let q=Math.random()<0.18?p:r([-5,-4,-3,-2,-1,1,2,3,4,5]);const h=(p+q)/2,k=-A*(p-q)*(p-q)/4;return buildQuestion({type,A,h,k,p,q});}const h=r([-4,-3,-2,-1,1,2,3,4]),d=r([1,2,3,4]);const k=-A*d*d;return buildQuestion({type:'standard',A,h,k});}
+function generateQuestion(){currentQuestion=generateData();document.getElementById('question').innerHTML='<div class="instruction">Sketch the graph of the function:</div><div class="function">\\('+currentQuestion.expression+'\\)</div>';document.getElementById('answer').innerHTML='';if(window.MathJax)MathJax.typesetPromise([document.getElementById('question')]);}
+function showAnswer(){const q=currentQuestion,A=q.A,h=q.h,k=q.k,p=q.p,qroot=q.q;let xRoots;if(Number.isFinite(p)&&Number.isFinite(qroot))xRoots=[p,qroot];else if(Math.abs(k)<1e-10)xRoots=[h,h];else{const d=Math.sqrt(Math.max(0,-k/A));xRoots=[h-d,h+d];}const uniqueRoots=Math.abs(xRoots[0]-xRoots[1])<1e-8?[xRoots[0]]:xRoots;const y0=q.C;const graph=makeGraph(q,uniqueRoots,y0);let rootText=uniqueRoots.length===1?'\\('+point(uniqueRoots[0],0)+'\\) (repeated root)':uniqueRoots.map(x=>'\\('+point(x,0)+'\\)').join(' and ');const answer='<div><strong>Turning point:</strong> \\('+point(h,k)+'\\)</div>'+'<div><strong>'+(uniqueRoots.length===1?'Repeated x-intercept:':'X-intercepts:')+'</strong> '+rootText+'</div>'+'<div><strong>Y-intercept:</strong> \\('+point(0,y0)+'\\)</div>'+'<div><strong>Axis of symmetry:</strong> \\(x='+rational(h)+'\\)</div>'+'<div><strong>Concavity:</strong> '+(A>0?'Concave up':'Concave down')+'</div>'+'<div id="graph">'+graph+'</div>';document.getElementById('answer').innerHTML=answer;if(window.MathJax)MathJax.typesetPromise([document.getElementById('answer')]);}
+function makeGraph(q,roots,y0){const {A,h,k}=q;const xMin=Math.min(-4,h-4,...roots.map(x=>x-2),0);const xMax=Math.max(4,h+4,...roots.map(x=>x+2),0);const f=x=>A*(x-h)*(x-h)+k;const sample=[];for(let i=0;i<=160;i++){let x=xMin+(xMax-xMin)*i/160;sample.push({x,y:f(x)});}let ymin=Math.min(k,y0,...sample.map(v=>v.y)),ymax=Math.max(k,y0,...sample.map(v=>v.y));const yPad=Math.max(2,(ymax-ymin)*.12);ymin-=yPad;ymax+=yPad;const W=800,H=520,L=75,R=35,T=30,B=65,PW=W-L-R,PH=H-T-B;const X=x=>L+(x-xMin)/(xMax-xMin)*PW;const Y=y=>T+(ymax-y)/(ymax-ymin)*PH;const niceStep=range=>{let raw=range/8,p=Math.pow(10,Math.floor(Math.log10(raw))),v=raw/p;return (v<1.5?1:v<3.5?2:v<7.5?5:10)*p;};// Exam-style sketch: no grid lines or numerical axis ticks.
+const xAxis=Y(0),yAxis=X(0);let path='';sample.forEach((v,i)=>{path+=(i?' L ':'M ')+X(v.x).toFixed(2)+' '+Y(v.y).toFixed(2);});let labels='';function marker(x,y,label,dx,dy,anchor){return '<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="5" fill="#c0392b" stroke="white" stroke-width="1.5"/>'+'<text x="'+(X(x)+dx)+'" y="'+(Y(y)+dy)+'" text-anchor="'+anchor+'" font-size="16" font-weight="bold" fill="#222" stroke="white" stroke-width="4" paint-order="stroke">'+label+'</text>';}if(!(roots.length===1 && Math.abs(k)<1e-8))labels+=marker(h,k,'('+graphNumber(h)+', '+graphNumber(k)+')',h>=0?12:-12,k>=0?22:-12,h>=0?'start':'end');// Stagger close x-intercept labels and connect them with short leader lines.
+const sortedRoots=[...roots].sort((a,b)=>a-b).filter((x,i,arr)=>i===0||Math.abs(x-arr[i-1])>1e-8);
+sortedRoots.forEach((x,i)=>{
+ const close=sortedRoots.length>1 && Math.abs(X(sortedRoots[1])-X(sortedRoots[0]))<175;
+ if(close){
+  const dx=i===0?-28:28, dy=i===0?-46:54;
+  const labelX=X(x)+dx, labelY=Y(0)+dy;
+  labels+='<text x="'+labelX+'" y="'+labelY+'" text-anchor="'+(i===0?'end':'start')+'" font-size="16" font-weight="bold" fill="#222" stroke="white" stroke-width="5" paint-order="stroke">('+graphNumber(x)+', 0)</text>';
+  labels+='<circle cx="'+X(x)+'" cy="'+Y(0)+'" r="5" fill="#c0392b" stroke="white" stroke-width="1.5"/>';
+ } else labels+=marker(x,0,'('+graphNumber(x)+', 0)',i===0?-12:12,k<0?-18:26,i===0?'end':'start');
+});
+labels+=marker(0,y0,'(0, '+graphNumber(y0)+')',12,y0>=0?-12:22,'start');const axisSym='<line x1="'+X(h)+'" y1="'+T+'" x2="'+X(h)+'" y2="'+(T+PH)+'" stroke="#666" stroke-width="2" stroke-dasharray="8 6"/>'+'<text x="'+(X(h)+(Math.abs(X(h)-X(0))<120?-12:8))+'" y="'+(T+35)+'" text-anchor="'+(Math.abs(X(h)-X(0))<120?'end':'start')+'" font-size="15" fill="#555" stroke="white" stroke-width="4" paint-order="stroke">x = '+graphNumber(h)+'</text>';
+return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Parabola with labelled turning point, intercepts, axes and axis of symmetry">'+
+// The start arrow uses a reversed marker. Both tips now point outward along the parabola.
+'<defs><marker id="curveArrow" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L7,3 z" fill="#1769aa"/></marker><marker id="curveArrowStart" markerWidth="9" markerHeight="9" refX="1" refY="3" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L0,6 L7,3 z" fill="#1769aa"/></marker><marker id="axisArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#222"/></marker></defs>'+axisSym+
+'<line x1="'+L+'" y1="'+xAxis+'" x2="'+(L+PW)+'" y2="'+xAxis+'" stroke="#222" stroke-width="2" marker-end="url(#axisArrow)"/>'+
+'<line x1="'+yAxis+'" y1="'+(T+PH)+'" x2="'+yAxis+'" y2="'+T+'" stroke="#222" stroke-width="2" marker-end="url(#axisArrow)"/>'+
+'<text x="'+(L+PW-8)+'" y="'+(xAxis-12)+'" font-size="20" font-weight="bold">x</text>'+
+'<text x="'+(yAxis+12)+'" y="'+(T+18)+'" font-size="20" font-weight="bold">y</text>'+
+'<path d="'+path+'" fill="none" stroke="#1769aa" stroke-width="3.5" marker-start="url(#curveArrowStart)" marker-end="url(#curveArrow)"/>'+labels+'</svg>';}
+function changeDifficulty(){difficultyIndex=(difficultyIndex+1)%3;document.getElementById('difficultyLabel').innerHTML='Difficulty: '+difficulties[difficultyIndex];generateQuestion();}
+generateQuestion();
+</script></body></html>

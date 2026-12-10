@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Solving Quadratics Generator</title>
+<meta charset="UTF-8">
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+body{text-align:center;font-family:Arial,Helvetica,sans-serif;margin:50px 20px 0}
+#title{font-size:40px}
+#difficultyLabel{font-size:24px;margin:20px}
+#question{font-size:38px;margin:40px;min-height:60px}
+#answer{font-size:32px;margin:40px auto;min-height:90px;max-width:1100px;line-height:1.8}
+button{font-size:22px;padding:10px 20px;margin:10px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1 id="title">Solve the quadratic</h1>
+<div id="difficultyLabel">Difficulty: Easy</div>
+<p id="question"></p>
+<button onclick="showAnswer()">Reveal Answer</button>
+<button onclick="generateQuestion()">New Question</button>
+<button onclick="changeDifficulty()">Change Difficulty</button>
+<p id="answer"></p>
+
+<script>
+let currentAnswer = '';
+let difficultyIndex = 0;
+const difficulties = ['Easy','Intermediate','Mixed'];
+
+function r(a){return a[Math.floor(Math.random()*a.length)];}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t;}return a||1;}
+function coprimeChoice(a,values){return r(values.filter(v=>gcd(a,v)===1));}
+function signed(n){return n<0?'-'+Math.abs(n):'+'+n;}
+function factorLinear(n){
+    return n>0?'(x+'+n+')':'(x-'+Math.abs(n)+')';
+}
+function fraction(n,d){
+    if(d<0){n=-n;d=-d;}
+    const g=gcd(n,d); n/=g; d/=g;
+    return d===1?String(n):'\\frac{'+n+'}{'+d+'}';
+}
+function solutionFromFactor(b,a){
+    return fraction(-b,a);
+}
+function poly(A,B,C){
+    let terms=[];
+    if(A) terms.push({c:A,t:'x^2'});
+    if(B) terms.push({c:B,t:'x'});
+    if(C) terms.push({c:C,t:String(Math.abs(C))});
+    if(!terms.length)return '0';
+    return terms.map((v,i)=>{
+        let mag=Math.abs(v.c);
+        let body=(v.t==='x^2'||v.t==='x')?(mag===1?v.t:mag+v.t):mag;
+        if(i===0)return (v.c<0?'-':'')+body;
+        return (v.c<0?' - ':' + ')+body;
+    }).join('');
+}
+function factorProduct(a,b,c){
+    // (a x + b)(x + c), with a positive
+    let first='('+ (a===1?'x':a+'x') + (b<0?' - '+Math.abs(b):' + '+b) +')';
+    return first+factorLinear(c);
+}
+function rootsForProduct(b,a,c){
+    return [solutionFromFactor(b,a),String(-c)];
+}
+function answerStandard(factorText, roots){
+    return '\\('+factorText+'=0\\)<br>\\(x='+roots[0]+'\\)';
+}
+function answerTwoRoots(factorText, roots){
+    return '\\('+factorText+'=0\\)<br>\\(x='+roots[0]+'\\quad\\text{or}\\quad x='+roots[1]+'\\)';
+}
+function makeQuestion(A,B,C,factorText,roots,extraAnswer){
+    return {
+        q:'\\('+poly(A,B,C)+'=0\\)',
+        a:extraAnswer || answerTwoRoots(factorText,roots)
+    };
+}
+function easyQuestion(){
+    const type=r(['monic','monic','cfbin','cftri','dos','ps']);
+    if(type==='monic'){
+        let p=r([-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8]);
+        let q=r([-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8]);
+        return makeQuestion(1,p+q,p*q,factorLinear(p)+factorLinear(q),[String(-p),String(-q)]);
+    }
+    if(type==='cfbin'){
+        let g=r([2,3,4,5,6]);
+        let k=r([-8,-7,-6,-5,-4,4,5,6,7,8]);
+        return makeQuestion(g,g*k,0,g+'x'+factorLinear(k),['0',String(-k)]);
+    }
+    if(type==='cftri'){
+        let g=r([2,3,4,5]);
+        let p=r([-4,-3,-2,2,3,4]);
+        let q=r([-4,-3,-2,2,3,4]);
+        return makeQuestion(g,g*(p+q),g*p*q,g+factorLinear(p)+factorLinear(q),[String(-p),String(-q)]);
+    }
+    if(type==='dos'){
+        let n=r([3,4,5,6,7,8,9]);
+        if(Math.random()<0.5){
+            return {q:'\\(x^2-'+(n*n)+'=0\\)',a:answerTwoRoots('(x-'+n+')(x+'+n+')',[String(n),String(-n)])};
+        }
+        return {q:'\\('+(n*n)+'-x^2=0\\)',a:answerTwoRoots('-(x-'+n+')(x+'+n+')',[String(n),String(-n)])};
+    }
+    if(type==='ps'){
+        let h=r([-7,-6,-5,-4,-3,3,4,5,6,7]);
+        let f=factorLinear(h);
+        return {q:'\\(x^2'+signed(2*h)+'x+'+(h*h)+'=0\\)',a:'\\('+f+'^2=0\\)<br>\\(x='+String(-h)+'\\)'};
+    }
+}
+function intermediateQuestion(){
+    const type=r(['non','non','cfnon','cfnon','negunit','dos','ps']);
+    if(type==='non'){
+        let a=r([2,3,4,5]);
+        let b=coprimeChoice(a,[-5,-4,-3,-2,-1,1,2,3,4,5]);
+        let c=r([-5,-4,-3,-2,-1,1,2,3,4,5]);
+        let A=a, B=a*c+b, C=b*c;
+        let f=factorProduct(a,b,c);
+        return makeQuestion(A,B,C,f,rootsForProduct(b,a,c));
+    }
+    if(type==='cfnon'){
+        let g=r([2,3,4,-2,-3,-4]);
+        let a=r([2,3,4]);
+        let b=coprimeChoice(a,[-4,-3,-2,-1,1,2,3,4]);
+        let c=r([-4,-3,-2,-1,1,2,3,4]);
+        let A=g*a, B=g*(a*c+b), C=g*b*c;
+        let f=g+factorProduct(a,b,c);
+        return makeQuestion(A,B,C,f,rootsForProduct(b,a,c));
+    }
+    if(type==='negunit'){
+        let p=r([-5,-4,-3,-2,2,3,4,5]);
+        let q=r([-5,-4,-3,-2,2,3,4,5]);
+        return makeQuestion(-1,-(p+q),-p*q,'-'+factorLinear(p)+factorLinear(q),[String(-p),String(-q)]);
+    }
+    if(type==='dos'){
+        let a=r([2,3,4,5]);
+        let b=r([2,3,4,5,6]);
+        if(Math.random()<0.5){
+            return {q:'\\('+(a*a)+'x^2-'+(b*b)+'=0\\)',a:answerTwoRoots('('+a+'x-'+b+')('+a+'x+'+b+')',[fraction(b,a),fraction(-b,a)])};
+        }
+        return {q:'\\(-'+(a*a)+'x^2+'+(b*b)+'=0\\)',a:answerTwoRoots('-('+a+'x-'+b+')('+a+'x+'+b+')',[fraction(b,a),fraction(-b,a)])};
+    }
+    if(type==='ps'){
+        let a=r([2,3,4]);
+        let b=r([-5,-4,-3,3,4,5]);
+        let sign=Math.random()<0.5?1:-1;
+        let f='('+a+'x'+(b>0?'+':'')+b+')';
+        let A=sign*a*a, B=sign*2*a*b, C=sign*b*b;
+        return {q:'\\('+poly(A,B,C)+'=0\\)',a:'\\('+ (sign<0?'-':'')+f+'^2=0\\)<br>\\(x='+fraction(-b,a)+'\\)'};
+    }
+}
+function completingSquareQuestion(){
+    let h=r([-5,-4,-3,-2,2,3,4,5]);
+    let k2=r([2,3,5,6,7,10,11,13,14,15,17]);
+    let c=h*h-k2;
+    let q='\\(x^2'+signed(2*h)+'x'+(c<0?' - '+Math.abs(c):' + '+c)+'=0\\)';
+    let shift=h>0?'(x+'+h+')':'(x-'+Math.abs(h)+')';
+    let radical='\\sqrt{'+k2+'}';
+    let left=shift;
+    let fact1=h>0?'(x+'+h+'-'+radical+')':'(x-'+Math.abs(h)+'-'+radical+')';
+    let fact2=h>0?'(x+'+h+'+'+radical+')':'(x-'+Math.abs(h)+'+'+radical+')';
+    let root1=fraction(-h,1)+'-'+radical;
+    let root2=fraction(-h,1)+'+'+radical;
+    let a='\\('+left+'^2='+k2+'\\)<br>'+
+          '\\('+fact1+fact2+'=0\\)<br>'+
+          '\\(x='+root1+'\\quad\\text{or}\\quad x='+root2+'\\)';
+    return {q:q,a:a};
+}
+function mixedQuestion(){
+    let useCS=Math.random()<0.16;
+    let item;
+    if(useCS){
+        // Generate an equation that must first be rearranged into standard form.
+        let h=r([-5,-4,-3,-2,2,3,4,5]);
+        let k2=r([2,3,5,6,7,10,11,13,14,15,17]);
+        let c=h*h-k2;
+        item={q:'\\(x^2'+signed(2*h)+'x='+(-c)+'\\)',a:'\\(x^2'+signed(2*h)+'x'+(c<0?' - '+Math.abs(c):' + '+c)+'=0\\)<br>'+item.a};
+        // Use a matching completed-square answer for the newly selected h and k2.
+        let shift=h>0?'(x+'+h+')':'(x-'+Math.abs(h)+')';
+        let rad='\\sqrt{'+k2+'}';
+        let f1=h>0?'(x+'+h+'-'+rad+')':'(x-'+Math.abs(h)+'-'+rad+')';
+        let f2=h>0?'(x+'+h+'+'+rad+')':'(x-'+Math.abs(h)+'+'+rad+')';
+        item.a='\\('+shift+'^2='+k2+'\\)<br>\\('+f1+f2+'=0\\)<br>\\(x='+(-h)+'-'+rad+'\\quad\\text{or}\\quad x='+(-h)+'+'+rad+'\\)';
+        return item;
+    }
+
+    // Generate a standard-form factorisable equation, then move one or more
+    // nonzero terms to the other side so students must rearrange first.
+    const category=r(['easy','easy','intermediate','intermediate','intermediate']);
+    // The factorised answer is retained. Derive polynomial coefficients by
+    // generating from a structured source instead of parsing rendered text.
+    let spec=makeMixedSpec(category);
+    let terms=[{c:spec.A,t:'x^2'},{c:spec.B,t:'x'},{c:spec.C,t:''}].filter(v=>v.c!==0);
+    if(terms.length<2) return mixedQuestion();
+    let split=Math.random()<0.5?1:terms.length-1;
+    let shuffled=terms.slice().sort(()=>Math.random()-0.5);
+    let leftTerms=shuffled.slice(0,split);
+    let rightTerms=shuffled.slice(split).map(v=>({c:-v.c,t:v.t}));
+    let lhs=formatTerms(leftTerms);
+    let rhs=formatTerms(rightTerms);
+    return {q:'\\('+lhs+'='+rhs+'\\)',a:spec.answer};
+}
+function makeMixedSpec(category){
+    let type=r(category==='easy'?['monic','cfbin','cftri','dos','ps']:['non','cfnon','negunit','dos','ps']);
+    if(type==='monic'){
+        let p=r([-6,-5,-4,-3,-2,2,3,4,5,6]), q=r([-6,-5,-4,-3,-2,2,3,4,5,6]);
+        return {A:1,B:p+q,C:p*q,answer:answerTwoRoots(factorLinear(p)+factorLinear(q),[String(-p),String(-q)])};
+    }
+    if(type==='cfbin'){
+        let g=r([2,3,4,5]),k=r([-6,-5,-4,-3,3,4,5,6]);
+        return {A:g,B:g*k,C:0,answer:answerTwoRoots(g+'x'+factorLinear(k),['0',String(-k)])};
+    }
+    if(type==='cftri'){
+        let g=r([2,3,4]),p=r([-4,-3,-2,2,3,4]),q=r([-4,-3,-2,2,3,4]);
+        return {A:g,B:g*(p+q),C:g*p*q,answer:answerTwoRoots(g+factorLinear(p)+factorLinear(q),[String(-p),String(-q)])};
+    }
+    if(type==='non'){
+        let a=r([2,3,4]),b=coprimeChoice(a,[-4,-3,-2,-1,1,2,3,4]),c=r([-4,-3,-2,-1,1,2,3,4]);
+        return {A:a,B:a*c+b,C:b*c,answer:answerTwoRoots(factorProduct(a,b,c),rootsForProduct(b,a,c))};
+    }
+    if(type==='cfnon'){
+        let g=r([2,3,-2,-3]),a=r([2,3,4]),b=coprimeChoice(a,[-3,-2,-1,1,2,3]),c=r([-3,-2,-1,1,2,3]);
+        return {A:g*a,B:g*(a*c+b),C:g*b*c,answer:answerTwoRoots(g+factorProduct(a,b,c),rootsForProduct(b,a,c))};
+    }
+    if(type==='negunit'){
+        let p=r([-4,-3,-2,2,3,4]),q=r([-4,-3,-2,2,3,4]);
+        return {A:-1,B:-(p+q),C:-p*q,answer:answerTwoRoots('-'+factorLinear(p)+factorLinear(q),[String(-p),String(-q)])};
+    }
+    if(type==='dos'){
+        let a=r([2,3,4]),b=r([2,3,4,5]);
+        let sign=Math.random()<0.5?1:-1;
+        return {A:sign*a*a,B:0,C:-sign*b*b,
+            answer:answerTwoRoots((sign<0?'-':'')+'('+a+'x-'+b+')('+a+'x+'+b+')',[fraction(b,a),fraction(-b,a)])};
+    }
+    if(type==='ps'){
+        let a=r([2,3]),b=r([-4,-3,-2,2,3,4]),sign=Math.random()<0.5?1:-1;
+        let f='('+a+'x'+(b>0?'+':'')+b+')';
+        return {A:sign*a*a,B:sign*2*a*b,C:sign*b*b,answer:'\\('+(sign<0?'-':'')+f+'^2=0\\)<br>\\(x='+fraction(-b,a)+'\\)'};
+    }
+}
+function formatTerms(arr){
+    return arr.map((v,i)=>{
+        let mag=Math.abs(v.c);
+        let body=v.t==='x^2'?(mag===1?'x^2':mag+'x^2'):
+                 v.t==='x'?(mag===1?'x':mag+'x'):String(mag);
+        if(i===0)return (v.c<0?'-':'')+body;
+        return (v.c<0?' - ':' + ')+body;
+    }).join('');
+}
+function generateQuestion(){
+    let d=difficulties[difficultyIndex];
+    let item;
+    if(d==='Easy') item=easyQuestion();
+    else if(d==='Intermediate') item=intermediateQuestion();
+    else item=mixedQuestion();
+    currentAnswer=item.a;
+    document.getElementById('question').innerHTML=item.q;
+    document.getElementById('answer').innerHTML='';
+    if(window.MathJax) MathJax.typesetPromise();
+}
+function showAnswer(){
+    document.getElementById('answer').innerHTML=currentAnswer;
+    if(window.MathJax) MathJax.typesetPromise();
+}
+function changeDifficulty(){
+    difficultyIndex=(difficultyIndex+1)%3;
+    document.getElementById('difficultyLabel').innerHTML='Difficulty: '+difficulties[difficultyIndex];
+    generateQuestion();
+}
+generateQuestion();
+</script>
+</body>
+</html>

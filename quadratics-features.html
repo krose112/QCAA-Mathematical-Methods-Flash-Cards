@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Features of Quadratics Generator</title>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+body{text-align:center;font-family:Arial,Helvetica,sans-serif;margin:50px 20px 0;color:#222}
+#title{font-size:40px}#difficultyLabel{font-size:24px;margin:20px}
+#question{font-size:38px;margin:40px auto;min-height:70px;max-width:1100px}.instruction{margin-bottom:10px;font-size:.78em}.function{display:block}
+#answer{font-size:32px;margin:40px auto;min-height:90px;max-width:1100px;line-height:1.8}
+button{font-size:22px;padding:10px 20px;margin:10px;cursor:pointer}
+@media(max-width:600px){body{margin:28px 10px 0}#title{font-size:30px}#question{font-size:28px;margin:28px 5px}#answer{font-size:25px;margin:28px 5px}button{font-size:18px;padding:9px 12px}}
+</style>
+</head>
+<body>
+<h1 id="title">Features of Quadratics</h1>
+<div id="difficultyLabel">Difficulty: Easy</div>
+<p id="question"></p>
+<button onclick="showAnswer()">Reveal Answer</button>
+<button onclick="generateQuestion()">New Question</button>
+<button onclick="changeDifficulty()">Change Difficulty</button>
+<p id="answer"></p>
+<script>
+let currentAnswer='',difficultyIndex=0;
+const difficulties=['Easy','Intermediate','Mixed'];
+function r(a){return a[Math.floor(Math.random()*a.length)];}
+function signed(n){return n<0?' - '+Math.abs(n):' + '+n;}
+function clean(n){return Math.abs(n)<1e-10?0:n;}
+function frac(n,d){
+ if(d<0){n=-n;d=-d;} let g=gcd(Math.round(Math.abs(n)*1000000),Math.round(Math.abs(d)*1000000));
+ // All generated values are integers or halves/quarters; retain exact fractions.
+ n=Math.round(n*1000000);d=Math.round(d*1000000);g=gcd(Math.abs(n),Math.abs(d));n/=g;d/=g;
+ return d===1?String(n):'\\frac{'+n+'}{'+d+'}';
+}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t;}return a||1;}
+function polynomial(a,b,c){
+ let out='';[[a,'x^2'],[b,'x'],[c,'']].forEach(([n,v])=>{if(!n)return;let m=Math.abs(n),term=v?(m===1?v:m+v):String(m);if(!out)out=(n<0?'-':'')+term;else out+=(n<0?' - ':' + ')+term;});return out||'0';
+}
+function vertexForm(a,h,k){return (a===1?'':a===-1?'-':a)+'(x'+(h<0?' + '+Math.abs(h):h>0?' - '+h:'')+')^2'+(k===0?'':signed(k));}
+function rootFactor(root){return '(x'+(root<0?' + '+Math.abs(root):' - '+root)+')';}
+function rootForm(a,p,q){return (a===1?'':a===-1?'-':a)+rootFactor(p)+rootFactor(q);}
+function point(x,y){return '('+frac(x,1)+', '+frac(y,1)+')';}
+function radical(n){
+ if(n<0)return 'i\\sqrt{'+(-n)+'}';
+ let outside=1,inside=n;for(let i=2;i*i<=inside;i++){while(inside%(i*i)===0){inside/=i*i;outside*=i;}}
+ return inside===1?String(outside):(outside===1?'':' '+outside+'\\,')+'\\sqrt{'+inside+'}';
+}
+function rootFromVertex(h,rad){
+ // rad is a positive rational number represented as numerator/denominator.
+ let n=rad.n,d=rad.d;let ns=Math.sqrt(n),ds=Math.sqrt(d);
+ if(Number.isInteger(ns)&&Number.isInteger(ds))return [frac(h-ns,ds),frac(h+ns,ds)];
+ // Simplify square factors in numerator and denominator.
+ function splitSquare(v){let o=1;for(let i=2;i*i<=v;i++)while(v%(i*i)===0){v/=i*i;o*=i;}return {o,i:v};}
+ let sn=splitSquare(n),sd=splitSquare(d),coef=sn.o/(sd.o*sd.i),inside=sn.i*sd.i;
+ let radicalPart=(coef===1?'':coef+'\\,')+'\\sqrt{'+inside+'}';
+ return [frac(h,1)+' - '+radicalPart,frac(h,1)+' + '+radicalPart];
+}
+function makeItem(q,a){
+ const marker='\\quad \\text{Answer: }';
+ const split=a.indexOf(marker);
+ if(split>=0){
+  const instruction=a.slice(0,split).trim();
+  const answer=a.slice(split+marker.length).trim();
+  const renderedAnswer=answer.startsWith('Concave ')
+    ? '\\(\\text{'+answer.replace(/[&%$#_{}]/g,'\\\\$&')+'}\\)'
+    : '\\('+answer+'\\)';
+  const cleanInstruction=instruction.replace(/[.:]\\s*$/,'');
+  return {q:'<div class="instruction">'+cleanInstruction+':</div><div class="function">\\('+q+'\\)</div>',a:renderedAnswer};
+ }
+ return {q:'\\('+q+'\\)',a:'\\('+a+'\\)'};
+}
+const features={
+ yint:['the y-intercept','where the graph crosses the y-axis'],
+ vertex:['the turning point','the coordinates of the vertex','the minimum/maximum point'],
+ axis:['the axis of symmetry','the equation of the axis of symmetry'],
+ roots:['the x-intercepts','the roots (zeroes) of the function','the solutions to y=0'],
+ concavity:['the concavity of the graph','whether the graph has a maximum or minimum']
+};
+function ask(feature,verb='State'){return verb+' '+r(features[feature]);}
+function easyQuestion(){
+ let type=r(['standardY','vertexY','rootY','vertex','axisVertex','roots','concavityStandard','concavityVertex','concavityRoot']);
+ if(type==='standardY'){
+  let a=r([-4,-3,-2,-1,1,2,3,4]),b=r([-6,-4,-2,2,4,6]),c=r([-8,-6,-4,-2,2,4,6,8]);
+  return makeItem('y='+polynomial(a,b,c),ask('yint')+'\\quad \\text{Answer: }(0, '+c+')');
+ }
+ if(type==='vertexY'){
+  let a=r([-3,-2,-1,1,2,3]),h=r([-4,-3,-2,-1,1,2,3,4]),k=r([-6,-4,-2,2,4,6]);let y=a*h*h+k;
+  return makeItem('y='+vertexForm(a,h,k),ask('yint','Determine')+'\\quad \\text{Answer: }(0, '+y+')');
+ }
+ if(type==='rootY'){
+  let a=r([-3,-2,-1,1,2,3]),p=r([-5,-4,-3,-2,-1,1,2,3,4,5]),q=r([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  return makeItem('y='+rootForm(a,p,q),ask('yint','Determine')+'\\quad \\text{Answer: }(0, '+(a*p*q)+')');
+ }
+ if(type==='vertex'){
+  let a=r([-3,-2,-1,1,2,3]),h=r([-5,-4,-3,-2,-1,1,2,3,4,5]),k=r([-7,-5,-3,-1,1,3,5,7]);
+  return makeItem('y='+vertexForm(a,h,k),ask('vertex')+'\\quad \\text{Answer: }'+point(h,k));
+ }
+ if(type==='axisVertex'){
+  let a=r([-3,-2,-1,1,2,3]),h=r([-5,-4,-3,-2,-1,1,2,3,4,5]),k=r([-6,-4,-2,2,4,6]);
+  return makeItem('y='+vertexForm(a,h,k),ask('axis')+'\\quad \\text{Answer: }x='+h);
+ }
+ if(type==='roots'){
+  let a=r([-3,-2,-1,1,2,3]),p=r([-5,-4,-3,-2,-1,1,2,3,4,5]),q=Math.random()<0.22?p:r([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  let ans=p===q?'x='+p+' \\text{ (repeated root)}':'x='+p+' \\quad\\text{or}\\quad x='+q;
+  return makeItem('y='+rootForm(a,p,q),ask('roots')+'\\quad \\text{Answer: }'+ans);
+ }
+ let a=r([-3,-2,-1,1,2,3]),h=r([-4,-3,-2,-1,1,2,3,4]),k=r([-5,-3,-1,1,3,5]);
+ let form=type==='concavityStandard'?'y='+polynomial(a,r([-5,-3,-1,1,3,5]),k):type==='concavityVertex'?'y='+vertexForm(a,h,k):'y='+rootForm(a,h,r([-4,-2,2,4]));
+ return makeItem(form,ask('concavity')+'\\quad \\text{Answer: }'+(a>0?'Concave up (minimum).':'Concave down (maximum).'));
+}
+function intermediateQuestion(){
+ let type=r(['standardAxis','standardVertex','standardRoots','vertexRoots','rootVertex','rootAxis']);
+ if(type==='standardAxis'||type==='standardVertex'){
+  let a=r([-3,-2,-1,1,2,3]),h=r([-4,-3,-2,-1,1,2,3,4]),k=r([-6,-4,-2,2,4,6]);
+  let b=-2*a*h,c=a*h*h+k;
+  if(type==='standardAxis')return makeItem('y='+polynomial(a,b,c),ask('axis','Determine')+'\\quad \\text{Answer: }x='+h);
+  return makeItem('y='+polynomial(a,b,c),ask('vertex','Determine')+'\\quad \\text{Answer: }'+point(h,k));
+ }
+ if(type==='standardRoots'){
+  let a=r([-3,-2,-1,1,2,3]),p=r([-5,-4,-3,-2,-1,1,2,3,4,5]),q=Math.random()<0.18?p:r([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  let b=-a*(p+q),c=a*p*q;
+  return makeItem('y='+polynomial(a,b,c),ask('roots','Determine')+'\\quad \\text{Answer: }'+(p===q?'x='+p+' \\text{ (repeated root)}':'x='+p+' \\quad\\text{or}\\quad x='+q));
+ }
+ if(type==='vertexRoots'){
+  let a=r([-3,-2,-1,1,2,3]),h=r([-4,-3,-2,-1,1,2,3,4]),d=r([1,2,3,4,5]);let k=-a*d*d;
+  return makeItem('y='+vertexForm(a,h,k),ask('roots','Determine')+'\\quad \\text{Answer: }x='+(h-d)+' \\quad\\text{or}\\quad x='+(h+d));
+ }
+ let a=r([-3,-2,-1,1,2,3]),p=r([-5,-4,-3,-2,-1,1,2,3,4,5]),q=r([-5,-4,-3,-2,-1,1,2,3,4,5]);
+ let h=(p+q)/2,k=-a*(p-q)*(p-q)/4;
+ if(type==='rootVertex')return makeItem('y='+rootForm(a,p,q),ask('vertex','Determine')+'\\quad \\text{Answer: }'+point(h,k));
+ return makeItem('y='+rootForm(a,p,q),ask('axis','Determine')+'\\quad \\text{Answer: }x='+frac(h,1));
+}
+function mixedQuestion(){
+ let type=r(['standardY','vertexY','rootY','standardAxis','standardVertex','standardRoots','vertexRoots','rootVertex','rootAxis','concavityStandard','concavityVertex','concavityRoot']);
+ if(['standardY','vertexY','rootY'].includes(type)){
+  let item=easyQuestion();
+  // Ensure a y-intercept task and a range of forms.
+  if(type==='standardY') {let a=r([-4,-2,1,3]),b=r([-5,-2,2,5]),c=r([-7,-3,3,7]);return makeItem('y='+polynomial(a,b,c),ask('yint')+'\\quad \\text{Answer: }(0, '+c+')');}
+  if(type==='vertexY'){let a=r([-3,-2,1,2]),h=r([-3,-2,2,3]),k=r([-5,-2,2,5]);return makeItem('y='+vertexForm(a,h,k),ask('yint','Determine')+'\\quad \\text{Answer: }(0, '+(a*h*h+k)+')');}
+  let a=r([-3,-2,1,2]),p=r([-4,-2,2,4]),q=r([-4,-2,2,4]);return makeItem('y='+rootForm(a,p,q),ask('yint','Determine')+'\\quad \\text{Answer: }(0, '+(a*p*q)+')');
+ }
+ if(type==='standardAxis'||type==='standardVertex'||type==='standardRoots'){
+  if(type==='standardAxis'||type==='standardVertex'){
+   let a=r([-3,-2,-1,1,2,3]),h=r([-5,-3,-1,1,3,5]),k=r([-7,-4,-2,2,4,7]),b=-2*a*h,c=a*h*h+k;
+   return makeItem('y='+polynomial(a,b,c),ask(type==='standardAxis'?'axis':'vertex','Determine')+'\\quad \\text{Answer: }'+(type==='standardAxis'?'x='+h:point(h,k)));
+  }
+  if(Math.random()<0.45){let a=r([-2,-1,1,2]),h=r([-3,-1,1,3]),rad=r([2,3,5,6,7]);let k=-a*rad;return makeItem('y='+vertexForm(a,h,k),ask('roots','Determine')+'\\quad \\text{Answer: }x='+h+' - '+radical(rad)+' \\quad\\text{or}\\quad x='+h+' + '+radical(rad));}
+  let a=r([-3,-2,1,2]),p=r([-4,-2,1,3]),q=Math.random()<0.2?p:r([-3,-1,2,4]),b=-a*(p+q),c=a*p*q;
+  return makeItem('y='+polynomial(a,b,c),ask('roots','Determine')+'\\quad \\text{Answer: }'+(p===q?'x='+p+' \\text{ (repeated root)}':'x='+p+' \\quad\\text{or}\\quad x='+q));
+ }
+ if(type==='vertexRoots'){
+  let a=r([-2,-1,1,2]),h=r([-3,-1,1,3]),rad=r([2,3,5,6,7]),k=-a*rad;
+  return makeItem('y='+vertexForm(a,h,k),ask('roots','Determine')+'\\quad \\text{Answer: }x='+h+' - '+radical(rad)+' \\quad\\text{or}\\quad x='+h+' + '+radical(rad));
+ }
+ if(type==='rootVertex'||type==='rootAxis'){
+  let a=r([-3,-2,1,2]),p=r([-5,-3,-1,1,3,5]),q=r([-4,-2,2,4]),h=(p+q)/2,k=-a*(p-q)*(p-q)/4;
+  return makeItem('y='+rootForm(a,p,q),ask(type==='rootVertex'?'vertex':'axis','Determine')+'\\quad \\text{Answer: }'+(type==='rootVertex'?point(h,k):'x='+frac(h,1)));
+ }
+ let a=r([-3,-2,-1,1,2,3]),h=r([-4,-2,2,4]),k=r([-5,-2,2,5]);
+ let form=type==='concavityStandard'?'y='+polynomial(a,r([-5,-2,2,5]),k):type==='concavityVertex'?'y='+vertexForm(a,h,k):'y='+rootForm(a,h,r([-3,-1,1,3]));
+ return makeItem(form,ask('concavity')+'\\quad \\text{Answer: }'+(a>0?'Concave up (minimum).':'Concave down (maximum).'));
+}
+function createQuestion(){return difficultyIndex===0?easyQuestion():difficultyIndex===1?intermediateQuestion():mixedQuestion();}
+function generateQuestion(){let item=createQuestion();if(window.MathJax)MathJax.typesetClear([document.getElementById('question'),document.getElementById('answer')]);document.getElementById('question').innerHTML=item.q;currentAnswer=item.a;document.getElementById('answer').innerHTML='';if(window.MathJax)MathJax.typesetPromise([document.getElementById('question')]);}
+function showAnswer(){const el=document.getElementById('answer');if(window.MathJax)MathJax.typesetClear([el]);el.innerHTML=currentAnswer;if(window.MathJax)MathJax.typesetPromise([el]);}
+function changeDifficulty(){difficultyIndex=(difficultyIndex+1)%3;document.getElementById('difficultyLabel').innerHTML='Difficulty: '+difficulties[difficultyIndex];generateQuestion();}
+generateQuestion();
+</script>
+</body>
+</html>

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Factorising Quadratics Generator</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            margin-top: 50px;
+        }
+
+        #title {
+            font-size: 40px;
+        }
+
+        #difficultyLabel {
+            font-size: 24px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        #question {
+            font-size: 48px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        #answer {
+            font-size: 40px;
+            margin-top: 40px;
+            min-height: 60px;
+        }
+
+        button {
+            font-size: 22px;
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 id="title">Factorise the quadratic</h1>
+
+    <div id="difficultyLabel">
+        Difficulty: Easy
+    </div>
+
+    <p id="question"></p>
+
+    <button onclick="showAnswer()">
+        Reveal Answer
+    </button>
+
+    <button onclick="generateQuestion()">
+        New Question
+    </button>
+
+    <button onclick="changeDifficulty()">
+        Change Difficulty
+    </button>
+
+    <p id="answer"></p>
+
+    <script>
+
+        let currentAnswer = "";
+        let difficultyIndex = 0;
+
+        const difficulties = [
+            "Easy",
+            "Intermediate",
+            "Mixed"
+        ];
+
+        function randomChoice(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function factorString(value) {
+
+            if (value > 0) {
+                return `(x+${value})`;
+            }
+
+            return `(x-${Math.abs(value)})`;
+        }
+
+        function buildPolynomial(a, b, c) {
+
+            let terms = [];
+
+            if (a !== 0) {
+
+                if (a === 1) {
+                    terms.push("x^2");
+                } else {
+                    terms.push(`${a}x^2`);
+                }
+            }
+
+            if (b !== 0) {
+
+                let coeff = Math.abs(b);
+
+                if (terms.length === 0) {
+
+                    if (coeff === 1) {
+                        terms.push(b > 0 ? "x" : "-x");
+                    } else {
+                        terms.push(b > 0 ? `${coeff}x` : `-${coeff}x`);
+                    }
+
+                } else {
+
+                    if (coeff === 1) {
+                        terms.push(b > 0 ? "+ x" : "- x");
+                    } else {
+                        terms.push(b > 0 ? `+ ${coeff}x` : `- ${coeff}x`);
+                    }
+                }
+            }
+
+            if (c !== 0) {
+
+                if (terms.length === 0) {
+                    terms.push(`${c}`);
+                } else {
+                    terms.push(c > 0 ? `+ ${c}` : `- ${Math.abs(c)}`);
+                }
+            }
+
+            return terms.join(" ");
+        }
+
+        function generateQuestion() {
+
+            let questionText = "";
+            let answerText = "";
+
+            const difficulty = difficulties[difficultyIndex];
+
+            /* EASY */
+
+            if (difficulty === "Easy") {
+
+                const type = randomChoice([
+                    "monic",
+                    "monic",
+                    "binomialCF",
+                    "binomialCF",
+                    "trinomialCF",
+                    "differenceSquares",
+                    "perfectSquare"
+                ]);
+
+                if (type === "monic") {
+
+                    let p = randomChoice([-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8]);
+                    let q = randomChoice([-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8]);
+
+                    let b = p + q;
+                    let c = p * q;
+
+                    questionText =
+                        `\\(${buildPolynomial(1,b,c)}\\)`;
+
+                    answerText =
+                        `${factorString(p)}${factorString(q)}`;
+                }
+
+                else if (type === "binomialCF") {
+
+                    let g = randomChoice([2,3,4,5,6]);
+                    let k = randomChoice([-8,-7,-6,-5,-4,4,5,6,7,8]);
+
+                    questionText =
+                        `\\(${buildPolynomial(g,g*k,0)}\\)`;
+
+                    answerText =
+                        `${g}x${factorString(k)}`;
+                }
+
+                else if (type === "trinomialCF") {
+
+                    let g = randomChoice([2,3,4,5]);
+                    let p = randomChoice([1,2,3,4]);
+                    let q = randomChoice([1,2,3,4]);
+
+                    let a = g;
+                    let b = g * (p + q);
+                    let c = g * p * q;
+
+                    questionText =
+                        `\\(${buildPolynomial(a,b,c)}\\)`;
+
+                    answerText =
+                        `${g}(x+${p})(x+${q})`;
+                }
+
+                else if (type === "differenceSquares") {
+
+                    const options = [
+                        { value: 25, root: "5" },
+                        { value: 49, root: "7" },
+                        { value: 20, root: "2\\sqrt{5}" },
+                        { value: 45, root: "3\\sqrt{5}" },
+                        { value: 12, root: "2\\sqrt{3}" },
+                        { value: 27, root: "3\\sqrt{3}" }
+                    ];
+
+                    let choice = randomChoice(options);
+
+                    questionText =
+                        `\\(x^2-${choice.value}\\)`;
+
+                    answerText =
+                        `(x-${choice.root})(x+${choice.root})`;
+                }
+
+                else {
+
+                    let p = randomChoice([2,3,4,5,6]);
+
+                    questionText =
+                        `\\(${buildPolynomial(1,2*p,p*p)}\\)`;
+
+                    answerText =
+                        `(x+${p})^2`;
+                }
+            }
+
+            /* INTERMEDIATE */
+
+            else if (difficulty === "Intermediate") {
+
+                const type = randomChoice([
+                    "nonMonic",
+                    "nonMonic",
+                    "binomialCF",
+                    "trinomialCF",
+                    "differenceSquares",
+                    "perfectSquare"
+                ]);
+
+                if (type === "nonMonic") {
+
+                    let a = randomChoice([2,3,4,5]);
+                    let b = randomChoice([1,2,3,4]);
+                    let c = randomChoice([1,2,3,4]);
+
+                    let B = a * c + b;
+                    let C = b * c;
+
+                    questionText =
+                        `\\(${buildPolynomial(a,B,C)}\\)`;
+
+                    answerText =
+                        `(${a}x+${b})(x+${c})`;
+                }
+
+                else if (type === "binomialCF") {
+
+                    let g = randomChoice([2,3,4,5]);
+
+                    let a = randomChoice([2,3,4,5]);
+                    let c = randomChoice([-8,-6,-5,5,6,8]);
+
+                    questionText =
+                        `\\(${buildPolynomial(g*a,0,g*c)}\\)`;
+
+                    answerText =
+                        `${g}(${a}x^2${c > 0 ? "+" + c : c})`;
+                }
+
+                else if (type === "trinomialCF") {
+
+                    let g = randomChoice([2,3]);
+
+                    let a = randomChoice([2,3,4]);
+                    let b = randomChoice([1,2,3]);
+                    let c = randomChoice([1,2,3]);
+
+                    let A = g * a;
+                    let B = g * (a*c + b);
+                    let C = g * b * c;
+
+                    questionText =
+                        `\\(${buildPolynomial(A,B,C)}\\)`;
+
+                    answerText =
+                        `${g}(${a}x+${b})(x+${c})`;
+                }
+
+                else if (type === "differenceSquares") {
+
+                    const options = [
+                        {
+                            question: "9x^2-16",
+                            answer: "(3x-4)(3x+4)"
+                        },
+                        {
+                            question: "4x^2-20",
+                            answer: "(2x-2\\sqrt{5})(2x+2\\sqrt{5})"
+                        },
+                        {
+                            question: "16x^2-48",
+                            answer: "(4x-4\\sqrt{3})(4x+4\\sqrt{3})"
+                        },
+                        {
+                            question: "25x^2-45",
+                            answer: "(5x-3\\sqrt{5})(5x+3\\sqrt{5})"
+                        }
+                    ];
+
+                    let choice = randomChoice(options);
+
+                    questionText =
+                        `\\(${choice.question}\\)`;
+
+                    answerText =
+                        choice.answer;
+                }
+
+                else {
+
+                    let a = randomChoice([2,3,4]);
+                    let b = randomChoice([2,3,4,5]);
+
+                    questionText =
+                        `\\(${buildPolynomial(a*a,2*a*b,b*b)}\\)`;
+
+                    answerText =
+                        `(${a}x+${b})^2`;
+                }
+            }
+
+            /* MIXED */
+
+            else {
+
+                const type = randomChoice([
+                    "reorder",
+                    "reorderCF",
+                    "reorderDOS",
+                    "completeSquare",
+                    "cfCompleteSquare"
+                ]);
+
+                if (type === "reorder") {
+
+                    let p = randomChoice([2,3,4]);
+                    let q = randomChoice([5,6,7]);
+
+                    questionText =
+                        `\\(${p*q}+${p+q}x+x^2\\)`;
+
+                    answerText =
+                        `(x+${p})(x+${q})`;
+                }
+
+                else if (type === "reorderCF") {
+
+                    let g = randomChoice([2,3,4]);
+                    let p = randomChoice([1,2,3]);
+                    let q = randomChoice([4,5]);
+
+                    questionText =
+                        `\\(${g*p*q}+${g*(p+q)}x+${g}x^2\\)`;
+
+                    answerText =
+                        `${g}(x+${p})(x+${q})`;
+                }
+
+                else if (type === "reorderDOS") {
+
+                    const options = [
+                        {
+                            question: "-20+x^2",
+                            answer: "(x-2\\sqrt{5})(x+2\\sqrt{5})"
+                        },
+                        {
+                            question: "-45+x^2",
+                            answer: "(x-3\\sqrt{5})(x+3\\sqrt{5})"
+                        },
+                        {
+                            question: "-49+x^2",
+                            answer: "(x-7)(x+7)"
+                        }
+                    ];
+
+                    let choice = randomChoice(options);
+
+                    questionText =
+                        `\\(${choice.question}\\)`;
+
+                    answerText =
+                        choice.answer;
+                }
+
+                else if (type === "completeSquare") {
+
+                    let h = randomChoice([2,3,4,5]);
+                    let k = randomChoice([1,2,3]);
+
+                    questionText =
+                        `\\(${buildPolynomial(1,2*h,h*h-k*k)}\\)`;
+
+                    answerText =
+                        `(x+${h-k})(x+${h+k})`;
+                }
+
+                else {
+
+                    let g = randomChoice([2,3,4]);
+                    let h = randomChoice([2,3,4]);
+                    let k = randomChoice([1,2]);
+
+                    questionText =
+                        `\\(${buildPolynomial(g,2*g*h,g*(h*h-k*k))}\\)`;
+
+                    answerText =
+                        `${g}(x+${h-k})(x+${h+k})`;
+                }
+            }
+
+            document.getElementById("question").innerHTML =
+                questionText;
+
+            currentAnswer =
+                `\\(${answerText}\\)`;
+
+            document.getElementById("answer").innerHTML =
+                "";
+
+            MathJax.typeset();
+        }
+
+        function showAnswer() {
+
+            document.getElementById("answer").innerHTML =
+                currentAnswer;
+
+            MathJax.typeset();
+        }
+
+        function changeDifficulty() {
+
+            difficultyIndex++;
+
+            if (difficultyIndex >= difficulties.length) {
+                difficultyIndex = 0;
+            }
+
+            document.getElementById("difficultyLabel").innerHTML =
+                "Difficulty: " + difficulties[difficultyIndex];
+
+            generateQuestion();
+        }
+
+        generateQuestion();
+
+    </script>
+
+</body>
+
+</html>

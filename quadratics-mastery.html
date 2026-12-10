@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quadratics Master Generator</title>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+body{text-align:center;font-family:Arial,Helvetica,sans-serif;margin:50px 20px 0;color:#222}
+#title{font-size:40px;margin-bottom:28px}
+#question{font-size:38px;margin:38px auto;min-height:90px;max-width:1100px;line-height:1.45}
+.instruction{font-size:.78em;margin-bottom:10px}.function{display:block}
+#answer{font-size:27px;margin:35px auto;min-height:90px;max-width:1100px;line-height:1.7}
+#graph{width:100%;max-width:850px;margin:18px auto 0}#graph svg{width:100%;height:auto;display:block}
+button{font-size:22px;padding:10px 20px;margin:10px;cursor:pointer}
+@media(max-width:600px){body{margin:28px 10px 0}#title{font-size:30px}#question{font-size:27px;margin:28px 5px}#answer{font-size:21px;margin:25px 5px}button{font-size:18px;padding:9px 12px}}
+</style>
+</head>
+<body>
+<h1 id="title">Quadratics Master</h1>
+<div id="question"></div>
+<button onclick="showAnswer()">Reveal Answer</button>
+<button onclick="generateQuestion()">New Question</button>
+<div id="answer"></div>
+<script>
+let currentAnswer='',currentItem=null;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t;}return a||1;};
+function frac(n,d=1){if(d<0){n=-n;d=-d;}let g=gcd(Math.round(n*1000000),Math.round(d*1000000));n=Math.round(n*1000000)/g;d=Math.round(d*1000000)/g;return d===1?String(n):'\\frac{'+n+'}{'+d+'}';}
+function dec(n){return (Math.abs(n)<1e-9?0:n).toFixed(2);}
+function poly(a,b,c){let out='';[[a,'x^2'],[b,'x'],[c,'']].forEach(([raw,t])=>{let n=raw==null?0:(Number.isInteger(raw)?raw:Number(raw.toFixed(2)));if(!n)return;let m=Math.abs(n),num=Number.isInteger(m)?String(m):m.toFixed(2),v=t?(m===1?t:num+t):num;if(!out)out=(n<0?'-':'')+v;else out+=(n<0?' - ':' + ')+v;});return out||'0';}
+function signed(n){return n<0?' - '+Math.abs(n):' + '+n;}
+function lin(root){return '(x'+(root<0?' + '+Math.abs(root):' - '+root)+')';}
+function vertex(a,h,k){return (a===1?'':a===-1?'-':a)+'(x'+(h<0?' + '+Math.abs(h):h>0?' - '+h:'')+')^2'+(k?signed(k):'');}
+function rootform(a,p,q){return (a===1?'':a===-1?'-':a)+lin(p)+lin(q);}
+function gcdFormat(a,b){return gcd(a,b);}
+function instruction(text,expr){return '<div class="instruction">'+text+':</div><div class="function">\\('+expr+'\\)</div>';}
+function item(skill,calc,q,a,data){return {skill,calc,q,a,data};}
+function makeFactorising(){
+ const type=pick(['monic','monic','cfbin','cftri','dos','ps','non','cfnon','negunit','dos','ps','cs']);
+ let A,B,C,f,roots,ans,specialAnswer=null;
+ if(type==='monic'){
+  let p=pick([-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8]),q=pick([-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8]);
+  A=1;B=p+q;C=p*q;f=lin(p)+lin(q);roots=[-p,-q];
+ }else if(type==='cfbin'){
+  let g=pick([2,3,4,5,6]),k=pick([-8,-7,-6,-5,-4,4,5,6,7,8]);A=g;B=g*k;C=0;f=g+'x'+lin(-k);roots=[0,-k];
+ }else if(type==='cftri'){
+  let g=pick([2,3,4]),p=pick([-4,-3,-2,2,3,4]),q=pick([-4,-3,-2,2,3,4]);A=g;B=g*(p+q);C=g*p*q;f=g+lin(-p)+lin(-q);roots=[-p,-q];
+ }else if(type==='dos'){
+  let n=pick([3,4,5,6,7,8,9]),flip=Math.random()<.5;A=flip?-1:1;B=0;C=flip?n*n:-n*n;f=(flip?'-':'')+lin(n)+lin(-n);roots=[n,-n];
+ }else if(type==='ps'){
+  let h=pick([-7,-6,-5,-4,-3,3,4,5,6,7]);A=1;B=2*h;C=h*h;f=lin(-h)+'^2';roots=[-h,-h];
+ }else if(type==='non'){
+  let a=pick([2,3,4,5]),b=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);while(gcd(a,b)!==1)b=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);let c=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);A=a;B=a*c+b;C=b*c;f='('+a+'x'+(b<0?' - '+Math.abs(b):' + '+b)+')'+lin(-c);roots=[-b/a,-c];
+ }else if(type==='cfnon'){
+  let g=pick([2,3,4,-2,-3,-4]),a=pick([2,3,4]),b=pick([-4,-3,-2,-1,1,2,3,4]);while(gcd(a,b)!==1)b=pick([-4,-3,-2,-1,1,2,3,4]);let c=pick([-4,-3,-2,-1,1,2,3,4]);A=g*a;B=g*(a*c+b);C=g*b*c;f=g+'('+a+'x'+(b<0?' - '+Math.abs(b):' + '+b)+')'+lin(-c);roots=[-b/a,-c];
+ }else if(type==='cs'){
+  let h=pick([-5,-4,-3,-2,2,3,4,5]),rad=pick([2,3,5,6,7,10,11,13,14,15,17]);A=1;B=2*h;C=h*h-rad;let shift='(x'+(h<0?' - '+Math.abs(h):' + '+h)+')';let core=shift.slice(1,-1);f='('+core+'-\\sqrt{'+rad+'})('+core+'+\\sqrt{'+rad+'})';roots=[-h-Math.sqrt(rad),-h+Math.sqrt(rad)];specialAnswer='\\('+f+'=0\\)<br>\\(x='+(-h)+'-\\sqrt{'+rad+'}\\quad\\text{or}\\quad x='+(-h)+'+\\sqrt{'+rad+'}\\)';
+ }else{
+  let p=pick([-5,-4,-3,-2,2,3,4,5]),q=pick([-5,-4,-3,-2,2,3,4,5]);A=-1;B=-(p+q);C=-p*q;f='-'+lin(-p)+lin(-q);roots=[-p,-q];
+ }
+ const factors='\\('+f+'=0\\)';
+ const sol=roots.length===1||Math.abs(roots[0]-roots[1])<1e-9?'\\(x='+frac(roots[0])+'\\)':'\\(x='+frac(roots[0])+'\\quad\\text{or}\\quad x='+frac(roots[1])+'\\)';
+ return item('factorising',false,instruction('Factorise the quadratic (Non-calculator)',poly(A,B,C)+'=0'),specialAnswer||factors+'<br>'+sol);
+}
+function makeSolving(){
+ const calc=Math.random()<.5;
+ if(!calc){
+  if(Math.random()<.20){let h=pick([-5,-4,-3,-2,2,3,4,5]),rad=pick([2,3,5,6,7,10,11,13,14,15,17]),c=h*h-rad;let shift='(x'+(h<0?' - '+Math.abs(h):' + '+h)+')',core=shift.slice(1,-1);let f1='('+core+'-\\sqrt{'+rad+'})',f2='('+core+'+\\sqrt{'+rad+'})';let root1=(-h)+'-\\sqrt{'+rad+'}',root2=(-h)+'+\\sqrt{'+rad+'}';let ans='\\('+shift+'^2='+rad+'\\)<br>\\('+f1+f2+'=0\\)<br>\\(x='+root1+'\\quad\\text{or}\\quad x='+root2+'\\)';return item('solving',false,instruction('Solve the equation (Non-calculator)',poly(1,2*h,c)+'=0'),ans);}
+  let p=pick([-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7]),q=pick([-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7]);
+  let a=pick([1,1,1,2,3,4]),b=a*(p+q),c=a*p*q;
+  if(Math.random()<.25){let g=pick([2,3,-2,-3]);a*=g;b*=g;c*=g;}
+  let eq=poly(a,b,c)+'=0';if(Math.random()<.35)eq=poly(a,b,0)+'='+(-c);
+  let f=(a===1?'':a===-1?'-':a)+lin(p)+lin(q);
+  let ans='\\('+f+'=0\\)<br>\\(x='+frac(-p)+'\\quad\\text{or}\\quad x='+frac(-q)+'\\)';
+  return item('solving',false,instruction('Solve the equation (Non-calculator)',eq),ans);
+ }
+ // Calculator: deliberately less friendly coefficients; solve using the quadratic formula.
+ let a=pick([2,3,4,5,6,7]),b=pick([-17,-14,-11,-9,8,13,16,19]),c=pick([-23,-18,-13,11,17,22,29]);
+ let d=b*b-4*a*c;while(d<=0||Math.sqrt(d)%1===0){b=pick([-17,-14,-11,-9,8,13,16,19]);c=pick([-23,-18,-13,11,17,22,29]);d=b*b-4*a*c;}
+ let eq=poly(a,b,c)+'=0';if(Math.random()<.4)eq=poly(a,b,0)+'='+(-c);
+ let x1=(-b+Math.sqrt(d))/(2*a),x2=(-b-Math.sqrt(d))/(2*a);
+ let ans='\\(x=\\frac{-('+b+')\\pm\\sqrt{'+d+'}}{2('+a+')}\\)<br>\\(x='+dec(x1)+'\\quad\\text{or}\\quad x='+dec(x2)+'\\)';
+ return item('solving',true,instruction('Solve the equation (Calculator)',eq),ans);
+}
+function makeDiscriminant(){
+ const calc=Math.random()<.5;let a,b,c,d;
+ if(!calc){let kind=pick(['positive','positive','zero','negative']);a=pick([-3,-2,-1,1,2,3]);if(kind==='zero'){let t=pick([-4,-3,-2,-1,1,2,3,4]);b=2*a*t;c=a*t*t;}else{b=pick([-9,-7,-5,-3,-1,1,3,5,7,9]);let candidates=[];for(let z=-40;z<=40;z++){let dd=b*b-4*a*z;if((kind==='positive'&&dd>0)||(kind==='negative'&&dd<0))candidates.push(z);}c=pick(candidates);}
+ }else{a=pick([2,3,4,5,6]);b=pick([-17,-13,-11,-8,9,12,15,19]);c=pick([-21,-16,-12,11,17,23,28]);d=b*b-4*a*c;while(d===0||Math.abs(d)<30){c=pick([-21,-16,-12,11,17,23,28]);d=b*b-4*a*c;}}
+ d=b*b-4*a*c;
+ let eq=poly(a,b,c)+'=0';if(Math.random()<.5)eq='0='+poly(a,b,c);
+ let ans='\\(\\Delta=b^2-4ac\\)<br>\\(\\Delta=('+b+')^2-4('+a+')('+c+')='+d+'\\)<br>';
+ if(d<0)ans+='**No real solutions.**';
+ else if(d===0)ans+='\\(x=\\frac{-('+b+')\\pm\\sqrt{0}}{2('+a+')}='+frac(-b,2*a)+'\\)';
+ else if(!calc){let s=Math.sqrt(d);let exact=Number.isInteger(s)?'\\(x='+frac(-b+s,2*a)+'\\quad\\text{or}\\quad x='+frac(-b-s,2*a)+'\\)':'\\(x=\\frac{-('+b+')\\pm\\sqrt{'+d+'}}{2('+a+')}\\)';ans+=exact;}
+ else{let x1=(-b+Math.sqrt(d))/(2*a),x2=(-b-Math.sqrt(d))/(2*a);ans+='\\(x=\\frac{-('+b+')\\pm\\sqrt{'+d+'}}{2('+a+')}\\)<br>\\(x='+dec(x1)+'\\quad\\text{or}\\quad x='+dec(x2)+'\\)';}
+ return item('discriminant',calc,instruction('Determine the discriminant and solve ('+(calc?'Calculator':'Non-calculator')+')',eq),ans);
+}
+function makeFeatures(){
+ let type=pick(['yintStandard','yintVertex','yintRoot','vertex','axisVertex','roots','concavity','axisStandard','vertexStandard','rootsStandard','rootsVertex','vertexRoot','axisRoot','vertexSurdRoots']);
+ let a=pick([-3,-2,-1,1,2,3]),h=pick([-5,-4,-3,-2,-1,1,2,3,4,5]),k=pick([-7,-5,-3,-1,1,3,5,7]),p=pick([-5,-4,-3,-2,-1,1,2,3,4,5]),q=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+ let expr,task,answer;
+ if(type==='yintStandard'){let b=pick([-8,-6,-4,-2,2,4,6,8]),c=pick([-8,-6,-4,-2,2,4,6,8]);expr='y='+poly(a,b,c);task='State the y-intercept (Non-calculator)';answer='\\((0, '+c+')\\)';}
+ else if(type==='yintVertex'){expr='y='+vertex(a,h,k);task='Determine the y-intercept (Non-calculator)';answer='\\((0, '+(a*h*h+k)+')\\)';}
+ else if(type==='yintRoot'){expr='y='+rootform(a,p,q);task='Determine the y-intercept (Non-calculator)';answer='\\((0, '+(a*p*q)+')\\)';}
+ else if(type==='vertex'){expr='y='+vertex(a,h,k);task='State the turning point (Non-calculator)';answer='\\(('+h+', '+k+')\\)';}
+ else if(type==='axisVertex'){expr='y='+vertex(a,h,k);task='State the axis of symmetry (Non-calculator)';answer='\\(x='+h+'\\)';}
+ else if(type==='roots'){expr='y='+rootform(a,p,q);task='State the x-intercepts (Non-calculator)';answer=p===q?'\\(x='+p+'\\;\\text{(repeated root)}\\)':'\\(x='+p+'\\quad\\text{or}\\quad x='+q+'\\)';}
+ else if(type==='vertexSurdRoots'){let rad=pick([2,3,5,6,7,10,11,13,14,15,17]);expr='y='+vertex(a,h,-a*rad);task='Determine the x-intercepts (Non-calculator)';let rootPart='\\sqrt{'+rad+'}';answer='\\(x='+h+' - '+rootPart+'\\quad\\text{or}\\quad x='+h+' + '+rootPart+'\\)';}
+ else if(type==='concavity'){expr='y='+vertex(a,h,k);task='State the concavity and whether the graph has a maximum or minimum (Non-calculator)';answer=a>0?'Concave up (minimum).':'Concave down (maximum).';}
+ else if(type==='axisStandard'||type==='vertexStandard'||type==='rootsStandard'){
+  let b=-2*a*h,c=a*h*h+k;expr='y='+poly(a,b,c);
+  if(type==='axisStandard'){task='Determine the axis of symmetry (Non-calculator)';answer='\\(x='+h+'\\)';}
+  else if(type==='vertexStandard'){task='Determine the turning point (Non-calculator)';answer='\\(('+h+', '+k+')\\)';}
+  else{let B=-a*(p+q),C=a*p*q;expr='y='+poly(a,B,C);task='Determine the x-intercepts (Non-calculator)';answer=p===q?'\\(x='+p+'\\;\\text{(repeated root)}\\)':'\\(x='+p+'\\quad\\text{or}\\quad x='+q+'\\)';}
+ }else{
+  expr='y='+rootform(a,p,q);let mid=(p+q)/2,turnY=-a*(p-q)*(p-q)/4;
+  if(type==='rootsVertex'){task='Determine the turning point (Non-calculator)';answer='\\(('+frac(mid)+', '+frac(turnY)+')\\)';}
+  else if(type==='vertexRoot'){task='Determine the x-intercepts (Non-calculator)';answer='\\(x='+p+'\\quad\\text{or}\\quad x='+q+'\\)';}
+  else{task='Determine the axis of symmetry (Non-calculator)';answer='\\(x='+frac(mid)+'\\)';}
+ }
+ return item('features',false,instruction(task,expr),answer);
+}
+function makeSketch(){
+ const calc=Math.random()<.30;let a,h,k,p,q;
+ if(!calc){a=pick([-3,-2,-1,1,2,3]);let form=pick(['vertex','root','standard']);
+  if(form==='root'){p=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);q=Math.random()<.18?p:pick([-5,-4,-3,-2,-1,1,2,3,4,5]);h=(p+q)/2;k=-a*(p-q)*(p-q)/4;}
+  else{h=pick([-4,-3,-2,-1,1,2,3,4]);let d=pick([1,2,3,4]);k=-a*d*d;}
+ }else{
+  a=pick([1.7,2.4,3.2,-1.6,-2.3,-3.7]);h=pick([-3.4,-2.6,-1.8,1.7,2.5,3.3]);k=pick([-8.7,-6.4,-4.9,4.6,6.8,8.3]);
+ }
+ const B=-2*a*h,C=a*h*h+k;let expression='y='+poly(a,B,C);
+ if(!calc){let form=pick(['vertex','root','standard']);if(form==='vertex')expression='y='+vertex(a,h,k);else if(form==='root'&&Number.isInteger(h*2)&&Number.isInteger(Math.sqrt(Math.max(0,-k/a))*2)){let d=Math.sqrt(Math.max(0,-k/a));expression='y='+rootform(a,h-d,h+d);}}
+ let roots=k/a<=0?[h-Math.sqrt(-k/a),h+Math.sqrt(-k/a)]:[];
+ return item('sketching',calc,instruction('Sketch the graph of the function ('+(calc?'Calculator':'Non-calculator')+')',expression),null,{A:a,B,C,h,k,roots,calc});
+}
+function generateQuestion(){
+ const skill=pick(['factorising','solving','discriminant','features','sketching']);
+ currentItem=skill==='factorising'?makeFactorising():skill==='solving'?makeSolving():skill==='discriminant'?makeDiscriminant():skill==='features'?makeFeatures():makeSketch();
+ currentAnswer=currentItem.a||'';
+ document.getElementById('question').innerHTML=currentItem.q;
+ document.getElementById('answer').innerHTML='';
+ if(window.MathJax)MathJax.typesetPromise([document.getElementById('question')]);
+}
+function showAnswer(){
+ const el=document.getElementById('answer');el.innerHTML=currentAnswer;
+ if(currentItem&&currentItem.skill==='sketching')el.innerHTML=sketchAnswer(currentItem);
+ if(window.MathJax)MathJax.typesetPromise([el]);
+}
+function sketchAnswer(it){
+ const d=it.data,A=d.A,h=d.h,k=d.k,roots=d.roots,C=d.C;
+ const pts=roots.length?roots.map(x=>'('+dec(x)+', 0)').join(' and '):'No real x-intercepts';
+ const graph=drawGraph(d);
+ return '<div><strong>Turning point:</strong> ('+dec(h)+', '+dec(k)+')</div><div><strong>X-intercepts:</strong> '+pts+'</div><div><strong>Y-intercept:</strong> (0, '+dec(C)+')</div><div><strong>Axis of symmetry:</strong> x='+dec(h)+'</div><div><strong>Concavity:</strong> '+(A>0?'Concave up':'Concave down')+'</div><div id="graph">'+graph+'</div>';
+}
+function drawGraph(d){
+ const {A,h,k,roots}=d,C=d.C;let xmin=Math.min(-5,h-5,...roots.map(x=>x-2)),xmax=Math.max(5,h+5,...roots.map(x=>x+2));
+ const f=x=>A*(x-h)*(x-h)+k;let ymin=Math.min(0,k,C,...Array.from({length:81},(_,i)=>f(xmin+(xmax-xmin)*i/80))),ymax=Math.max(0,k,C,...Array.from({length:81},(_,i)=>f(xmin+(xmax-xmin)*i/80))); 
+ let pad=Math.max(2,(ymax-ymin)*.12);ymin-=pad;ymax+=pad;
+ const W=800,H=500,L=70,R=35,T=25,B=60,PW=W-L-R,PH=H-T-B,X=x=>L+(x-xmin)/(xmax-xmin)*PW,Y=y=>T+(ymax-y)/(ymax-ymin)*PH;
+ let path='';for(let i=0;i<=180;i++){let x=xmin+(xmax-xmin)*i/180;path+=(i?' L ':'M ')+X(x).toFixed(2)+' '+Y(f(x)).toFixed(2);}
+ const x0=Y(0),y0=X(0);let markers='';function mark(x,y,label,dx,dy,anchor){markers+='<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="5" fill="#b23b36"/><text x="'+(X(x)+dx)+'" y="'+(Y(y)+dy)+'" text-anchor="'+anchor+'" font-size="15" font-weight="bold" fill="#222" stroke="white" stroke-width="4" paint-order="stroke">'+label+'</text>';}
+ mark(h,k,'('+dec(h)+', '+dec(k)+')',h>=0?12:-12,k>=0?22:-12,h>=0?'start':'end');roots.forEach((x,i)=>mark(x,0,'('+dec(x)+', 0)',i?10:-10,22,i?'start':'end'));mark(0,C,'(0, '+dec(C)+')',12,C>=0?-12:22,'start');
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Quadratic graph with labelled key features"><defs><marker id="parabolaArrow" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#1769aa"/></marker><marker id="axisArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#222"/></marker></defs><line x1="'+L+'" y1="'+x0+'" x2="'+(L+PW)+'" y2="'+x0+'" stroke="#222" stroke-width="2" marker-end="url(#axisArrow)"/><line x1="'+y0+'" y1="'+(T+PH)+'" x2="'+y0+'" y2="'+T+'" stroke="#222" stroke-width="2" marker-end="url(#axisArrow)"/><text x="'+(L+PW-8)+'" y="'+(x0-12)+'" font-size="20">x</text><text x="'+(y0+12)+'" y="'+(T+18)+'" font-size="20">y</text><line x1="'+X(h)+'" y1="'+T+'" x2="'+X(h)+'" y2="'+(T+PH)+'" stroke="#777" stroke-width="2" stroke-dasharray="8 6"/><path d="'+path+'" fill="none" stroke="#1769aa" stroke-width="3.5" marker-start="url(#parabolaArrow)" marker-end="url(#parabolaArrow)"/>'+markers+'</svg>';
+}
+generateQuestion();
+</script>
+</body>
+</html>
